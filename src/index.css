@@ -175,20 +175,78 @@ body {
   -webkit-user-select: none;
   touch-action: none;
   overscroll-behavior: none;
-  padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 14px)
-    max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 14px);
+  padding: max(env(safe-area-inset-top), 8px) max(env(safe-area-inset-right), 8px)
+    max(env(safe-area-inset-bottom), 10px) max(env(safe-area-inset-left), 8px);
   --screen-scale: 1;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto 1fr auto auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  /* Screen and controls stay together; spare height goes around them. */
+  grid-template-rows: minmax(0, 2fr) auto auto auto auto minmax(0, 3fr);
   grid-template-areas:
-    "screen screen"
-    "brand brand"
-    ". ."
-    "dpad lr"
-    "dpad ab"
-    ". ."
-    "sys sys";
-  column-gap: 8px;
+    "."
+    "screen"
+    "brand"
+    "controls"
+    "sys"
+    ".";
+  /* Height left for the controls under the screen (portrait). */
+  --ctrl-h: calc(100dvh - 100vw * var(--screen-scale) / var(--screen-aspect) - 150px);
+}
+
+/*
+ * Portrait controls fill the space left under the screen: the block is a
+ * size container and the D-pad / buttons scale with it (cqw / cqh).
+ */
+.hh-controls {
+  grid-area: controls;
+  container-type: inline-size;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 6px 14px;
+}
+.hh-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+@media (orientation: portrait) {
+  .handheld .dpad {
+    width: min(44cqw, calc(var(--ctrl-h) * 0.9), 230px);
+  }
+  .handheld .ab {
+    width: min(50cqw, calc((var(--ctrl-h) - 44px) * 1.45), 250px);
+    height: auto;
+    aspect-ratio: 184 / 124;
+  }
+  .handheld .face-diamond {
+    width: min(46cqw, calc(var(--ctrl-h) - 44px), 220px);
+  }
+  .handheld .face-abc {
+    width: min(52cqw, calc((var(--ctrl-h) - 10px) * 1.5), 250px);
+    height: auto;
+    aspect-ratio: 204 / 128;
+  }
+  .hh-lr .shoulder {
+    min-width: min(22cqw, 96px);
+  }
+  /* Thin bezel so the game screen uses almost the whole width. */
+  .handheld {
+    padding-left: max(env(safe-area-inset-left), 4px);
+    padding-right: max(env(safe-area-inset-right), 4px);
+  }
+  .handheld .bezel {
+    padding: 8px 6px 14px;
+    border-radius: 14px 14px 34px 14px;
+  }
+  .handheld .bezel-screen {
+    border-radius: 3px;
+  }
+  .hh-brand, .hh-sys {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
 }
 .shell-clear.handheld {
   backdrop-filter: blur(10px);
@@ -227,6 +285,7 @@ body {
     padding-bottom: max(env(safe-area-inset-bottom), 8px);
   }
   .hh-brand { display: none; }
+  .hh-controls, .hh-right { display: contents; }
   .hh-sys { grid-area: sys; }
   .hh-lr { display: contents; }
   .hh-l { grid-area: l; }
@@ -519,10 +578,8 @@ body {
   .speaker { display: none; }
 }
 
-@media (max-height: 640px) and (orientation: portrait) {
+@media (max-height: 700px) and (orientation: portrait) {
   .speaker span { height: 30px; }
-  .dpad { width: min(36vw, 140px); }
-  .ab { width: min(40vw, 160px); height: min(26vw, 104px); }
 }
 
 /* Free-form face buttons: SNES diamond and Mega Drive A/B/C */
@@ -579,8 +636,4 @@ body {
 @media (orientation: landscape) {
   .face-diamond { width: min(17vw, 150px); }
   .face-abc { width: min(19vw, 160px); height: min(12vw, 100px); }
-}
-@media (max-height: 640px) and (orientation: portrait) {
-  .face-diamond { width: min(36vw, 146px); }
-  .face-abc { width: min(42vw, 170px); height: min(26vw, 108px); }
 }

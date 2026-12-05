@@ -335,20 +335,9 @@ export function Handheld({
         } as React.CSSProperties
       }
     >
-      {system.shoulders && (
-        <div className="hh-lr">
-          <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
-            L
-          </HoldButton>
-          <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
-            R
-          </HoldButton>
-        </div>
-      )}
-
-      <div className="hh-screen mt-1 landscape:mt-0 min-h-0">
+      <div className="hh-screen min-h-0">
         <div className="bezel">
-          <div className="flex items-center gap-2 mb-2 text-[9px] font-semibold tracking-[0.18em] text-[var(--bezel-text)]">
+          <div className="flex items-center gap-2 mb-1.5 text-[9px] font-semibold tracking-[0.18em] text-[var(--bezel-text)]">
             <span className={`led ${running ? "on" : ""}`} />
             <span>POWER</span>
             <span className="flex-1 h-px bg-[var(--bezel-text)]/30" />
@@ -374,15 +363,30 @@ export function Handheld({
         </div>
       </div>
 
-      <div className="hh-brand flex items-baseline justify-start gap-2 px-2 pt-2">
+      <div className="hh-brand flex items-baseline justify-start gap-2 px-2 pt-1.5">
         <span className="brand-text text-xl">EmulaGBA</span>
         <span className="text-[9px] font-bold tracking-[0.3em] opacity-60">
           {system.short}
         </span>
       </div>
 
-      <DPad press={press} haptic={haptic} />
-      <FaceButtons system={system} press={press} haptic={haptic} />
+      {/* Portrait: one flexible block right below the screen. Landscape: dissolved into the grid. */}
+      <div className="hh-controls">
+        <DPad press={press} haptic={haptic} />
+        <div className="hh-right">
+          {system.shoulders && (
+            <div className="hh-lr">
+              <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
+                L
+              </HoldButton>
+              <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
+                R
+              </HoldButton>
+            </div>
+          )}
+          <FaceButtons system={system} press={press} haptic={haptic} />
+        </div>
+      </div>
 
       <div className="hh-sys flex items-end justify-center gap-6 pb-2 landscape:justify-start landscape:pl-6 landscape:gap-5">
         {system.select && (
