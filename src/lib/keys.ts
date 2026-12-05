@@ -8,21 +8,23 @@
  * while a game is running, and any key on any keyboard can be used.
  */
 
-export const GBA_BUTTONS = [
+export const PAD_BUTTONS = [
   "up",
   "down",
   "left",
   "right",
   "a",
   "b",
+  "x",
+  "y",
   "l",
   "r",
   "start",
   "select",
 ] as const;
 
-export type GbaButton = (typeof GBA_BUTTONS)[number];
-export type KeyBindings = Record<GbaButton, string>;
+export type PadButton = (typeof PAD_BUTTONS)[number];
+export type KeyBindings = Record<PadButton, string>;
 
 export const DEFAULT_BINDINGS: KeyBindings = {
   up: "ArrowUp",
@@ -31,8 +33,10 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   right: "ArrowRight",
   a: "KeyX",
   b: "KeyZ",
-  l: "KeyA",
-  r: "KeyS",
+  x: "KeyS",
+  y: "KeyA",
+  l: "KeyQ",
+  r: "KeyW",
   start: "Enter",
   select: "ShiftRight",
 };
@@ -45,6 +49,8 @@ export const RETRO_INTERNAL_KEYS: KeyBindings = {
   right: "right",
   a: "x",
   b: "z",
+  x: "s",
+  y: "a",
   l: "q",
   r: "w",
   start: "enter",
@@ -53,7 +59,7 @@ export const RETRO_INTERNAL_KEYS: KeyBindings = {
 
 export const retroarchInputConfig = () =>
   Object.fromEntries(
-    GBA_BUTTONS.map((b) => [`input_player1_${b}`, RETRO_INTERNAL_KEYS[b]]),
+    PAD_BUTTONS.map((b) => [`input_player1_${b}`, RETRO_INTERNAL_KEYS[b]]),
   );
 
 /** Converts bindings saved by older versions (RetroArch names like "z", "enter"). */
@@ -89,9 +95,20 @@ export const loadBindings = (): KeyBindings => {
     if (!raw) return { ...DEFAULT_BINDINGS };
     const parsed = JSON.parse(raw);
     const result = { ...DEFAULT_BINDINGS };
-    for (const b of GBA_BUTTONS) {
+    const saved = new Set<PadButton>();
+    for (const b of PAD_BUTTONS) {
       const code = toCode(parsed?.[b]);
-      if (code) result[b] = code;
+      if (code) {
+        result[b] = code;
+        saved.add(b);
+      }
+    }
+    // Buttons added in newer versions (x, y): never clash with saved keys.
+    const spare = ["KeyS", "KeyA", "KeyQ", "KeyW", "KeyC", "KeyV", "KeyD", "KeyF", "KeyE", "KeyR"];
+    for (const b of PAD_BUTTONS) {
+      if (saved.has(b)) continue;
+      const used = new Set(PAD_BUTTONS.filter((o) => o !== b).map((o) => result[o]));
+      if (used.has(result[b])) result[b] = spare.find((k) => !used.has(k)) ?? result[b];
     }
     return result;
   } catch {

@@ -29,8 +29,8 @@ import { useEffect, useState, type MutableRefObject, type ReactNode } from "reac
 import type { Lang, Strings } from "../i18n";
 import {
   DEFAULT_BINDINGS,
-  GBA_BUTTONS,
-  type GbaButton,
+  PAD_BUTTONS,
+  type PadButton,
   type KeyBindings,
   prettyKey,
 } from "../lib/keys";
@@ -115,7 +115,7 @@ export function SettingsSheet({
   keyCaptureRef,
   onClose,
 }: Props) {
-  const [editing, setEditing] = useState<GbaButton | null>(null);
+  const [editing, setEditing] = useState<PadButton | null>(null);
 
   useEffect(() => {
     if (!editing) {
@@ -129,7 +129,7 @@ export function SettingsSheet({
       }
       // If the key is already used by another button, swap them.
       const next = { ...bindings };
-      const other = GBA_BUTTONS.find(
+      const other = PAD_BUTTONS.find(
         (b) => b !== editing && bindings[b] === e.code,
       );
       if (other) next[other] = bindings[editing];
@@ -230,7 +230,7 @@ export function SettingsSheet({
           <Section icon={<Keyboard className="h-3.5 w-3.5" />} title={t.controls}>
             <p className="text-sm text-zinc-400">{t.controlsHint}</p>
             <div className="grid grid-cols-2 gap-2">
-              {GBA_BUTTONS.map((b) => (
+              {PAD_BUTTONS.map((b) => (
                 <button
                   key={b}
                   type="button"
@@ -254,6 +254,7 @@ export function SettingsSheet({
                 </button>
               ))}
             </div>
+            <p className="text-xs text-zinc-500">{t.mdHint}</p>
             <div className="flex items-center justify-between">
               <span className="text-xs text-zinc-500">{t.gamepadHint}</span>
               <button

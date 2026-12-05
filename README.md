@@ -6,6 +6,18 @@ Um emulador de Game Boy Advance (GBA) via web, construído com React, TypeScript
 
 ## 🚀 Funcionalidades
 
+- **Vários consoles**: o sistema é detectado pela extensão da ROM.
+
+  | Console | Extensões | Core |
+  |---|---|---|
+  | Game Boy Advance | `.gba` | mGBA |
+  | Game Boy / Color | `.gb`, `.gbc` | mGBA |
+  | NES | `.nes` | FCEUmm |
+  | Super Nintendo | `.sfc`, `.smc` | Snes9x |
+  | Mega Drive / Genesis | `.md`, `.gen`, `.smd`, `.bin` | Genesis Plus GX |
+
+  O controle na tela se adapta a cada console (A/B, losango X/Y/A/B do SNES, A/B/C do Mega Drive, com ou sem L/R) e a tela usa a proporção certa.
+
 - **Emulação Web**: Jogue jogos de GBA diretamente no seu navegador, sem precisar instalar nada.
 - **Integração com Dropbox**:
   - Conecte sua conta do Dropbox.

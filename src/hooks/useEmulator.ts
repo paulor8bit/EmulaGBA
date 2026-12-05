@@ -1,15 +1,20 @@
 import { Nostalgist } from "nostalgist";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  GBA_BUTTONS,
-  type GbaButton,
+  PAD_BUTTONS,
+  type PadButton,
   type KeyBindings,
   retroarchInputConfig,
 } from "../lib/keys";
 
 export type EmulatorStatus = "idle" | "loading" | "running" | "paused";
 
-type LaunchOptions = { rom: Blob | File; romName: string; sram?: Blob | null };
+type LaunchOptions = {
+  rom: Blob | File;
+  romName: string;
+  core: string;
+  sram?: Blob | null;
+};
 
 const RETROARCH_CONFIG = {
   ...retroarchInputConfig(),
@@ -41,7 +46,7 @@ export function useEmulator(bindings: KeyBindings) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
   const bindingsRef = useRef(bindings);
-  const pressedRef = useRef(new Set<GbaButton>());
+  const pressedRef = useRef(new Set<PadButton>());
   const pausedRef = useRef(false);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
   /** When set, the next key press is given to this callback (key remapping). */
@@ -82,7 +87,7 @@ export function useEmulator(bindings: KeyBindings) {
     [fitCanvas],
   );
 
-  const press = useCallback((button: GbaButton, down: boolean) => {
+  const press = useCallback((button: PadButton, down: boolean) => {
     const nostalgist = nostalgistRef.current;
     if (!nostalgist || pausedRef.current) return;
     const pressed = pressedRef.current;
@@ -115,7 +120,7 @@ export function useEmulator(bindings: KeyBindings) {
       if (target?.closest?.("input, textarea, select")) return;
 
       const map = bindingsRef.current;
-      const button = GBA_BUTTONS.find((b) => map[b] === e.code);
+      const button = PAD_BUTTONS.find((b) => map[b] === e.code);
       // Unbound Escape is left for the app (closing menus).
       if (!button && e.code === "Escape") return;
       // Never let raw events reach RetroArch: everything goes through press().
@@ -151,7 +156,7 @@ export function useEmulator(bindings: KeyBindings) {
   useEffect(() => teardown, [teardown]);
 
   const launch = useCallback(
-    async ({ rom, romName, sram }: LaunchOptions) => {
+    async ({ rom, romName, core, sram }: LaunchOptions) => {
       teardown();
       setStatus("loading");
 
@@ -169,7 +174,8 @@ export function useEmulator(bindings: KeyBindings) {
 
       try {
         const file = rom instanceof File ? rom : new File([rom], romName);
-        const nostalgist = await Nostalgist.gba({
+        const nostalgist = await Nostalgist.launch({
+          core,
           rom: file,
           sram: sram ?? undefined,
           element: canvas,

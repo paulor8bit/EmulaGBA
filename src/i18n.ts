@@ -1,7 +1,7 @@
 const pt = {
-  tagline: "Seus jogos de GBA, no navegador.",
+  tagline: "Seus jogos retrô, no navegador.",
   subtitle:
-    "Conecte o Dropbox para jogar suas ROMs e sincronizar seus saves entre PC e celular.",
+    "GBA, Game Boy, NES, Super Nintendo e Mega Drive. Conecte o Dropbox para jogar suas ROMs e sincronizar os saves entre PC e celular.",
   connectButton: "Conectar com o Dropbox",
   connecting: "Conectando…",
   notConfigured:
@@ -14,7 +14,7 @@ const pt = {
   disconnect: "Desconectar",
   loadingFiles: "Carregando sua biblioteca…",
   noFiles:
-    "Nenhum arquivo .gba encontrado. Coloque suas ROMs em Aplicativos/<seu app> no Dropbox.",
+    "Nenhuma ROM encontrada (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). Coloque suas ROMs em Aplicativos/<seu app> no Dropbox.",
   noResults: "Nenhum jogo encontrado.",
   hasSave: "Save",
   lastPlayed: "Jogado recentemente",
@@ -33,7 +33,8 @@ const pt = {
   noState: "Nenhum estado salvo para este jogo.",
   stateLoadFailed: "Falha ao carregar o estado.",
   sramSynced: "Save do jogo sincronizado.",
-  selectGba: "Selecione um arquivo .gba",
+  selectGba: "Formato não suportado. Use .gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen ou .bin",
+  all: "Todos",
   startFailed: "Falha ao iniciar o emulador. Tente outra ROM.",
   sessionExpired: "Sessão do Dropbox expirada. Conecte novamente.",
   missingScope:
@@ -63,6 +64,8 @@ const pt = {
     right: "Direita",
     a: "A",
     b: "B",
+    x: "X",
+    y: "Y",
     l: "L",
     r: "R",
     start: "Start",
@@ -76,15 +79,16 @@ const pt = {
     clear: "Cristal",
   },
   gamepadHint: "Controles USB/Bluetooth também funcionam.",
+  mdHint: "Mega Drive: os botões A, B e C usam as teclas de Y, B e A.",
   rotateHint: "Gire o celular para jogar na horizontal.",
 };
 
 export type Strings = typeof pt;
 
 const en: Strings = {
-  tagline: "Your GBA games, in the browser.",
+  tagline: "Your retro games, in the browser.",
   subtitle:
-    "Connect Dropbox to play your ROMs and sync your saves between PC and phone.",
+    "GBA, Game Boy, NES, Super Nintendo and Mega Drive. Connect Dropbox to play your ROMs and sync your saves between PC and phone.",
   connectButton: "Connect with Dropbox",
   connecting: "Connecting…",
   notConfigured:
@@ -97,7 +101,7 @@ const en: Strings = {
   disconnect: "Disconnect",
   loadingFiles: "Loading your library…",
   noFiles:
-    "No .gba files found. Put your ROMs in Apps/<your app> on Dropbox.",
+    "No ROMs found (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). Put your ROMs in Apps/<your app> on Dropbox.",
   noResults: "No games found.",
   hasSave: "Save",
   lastPlayed: "Recently played",
@@ -116,7 +120,8 @@ const en: Strings = {
   noState: "No saved state for this game.",
   stateLoadFailed: "Failed to load the state.",
   sramSynced: "Game save synced.",
-  selectGba: "Please select a .gba file",
+  selectGba: "Unsupported format. Use .gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen or .bin",
+  all: "All",
   startFailed: "Failed to start the emulator. Try another ROM.",
   sessionExpired: "Dropbox session expired. Please connect again.",
   missingScope:
@@ -146,6 +151,8 @@ const en: Strings = {
     right: "Right",
     a: "A",
     b: "B",
+    x: "X",
+    y: "Y",
     l: "L",
     r: "R",
     start: "Start",
@@ -159,6 +166,7 @@ const en: Strings = {
     clear: "Crystal",
   },
   gamepadHint: "USB/Bluetooth gamepads work too.",
+  mdHint: "Mega Drive: buttons A, B and C use the Y, B and A keys.",
   rotateHint: "Rotate your phone to play in landscape.",
 };
 

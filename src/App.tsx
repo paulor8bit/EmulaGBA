@@ -13,6 +13,7 @@ import { detectLang, type Lang, translations } from "./i18n";
 import * as dropbox from "./lib/dropbox";
 import { type KeyBindings, loadBindings, loadKeyboardLayout, saveBindings } from "./lib/keys";
 import { localGet, localSet } from "./lib/localStore";
+import { stripExtension, systemForFile } from "./lib/systems";
 
 type Session =
   | { source: "dropbox"; romName: string; romPath: string; basePath: string }
@@ -194,7 +195,8 @@ export default function App() {
   /* -------------------------------- gameplay ------------------------------- */
 
   const startSession = async (s: Session, getRom: () => Promise<Blob | File>) => {
-    if (!/\.gba$/i.test(s.romName)) {
+    const system = systemForFile(s.romName);
+    if (!system) {
       show(t.selectGba, "error");
       return;
     }
@@ -205,7 +207,7 @@ export default function App() {
         getRom(),
         readSave(s, "srm").catch(() => null),
       ]);
-      await emu.launch({ rom, romName: s.romName, sram });
+      await emu.launch({ rom, romName: s.romName, core: system.core, sram });
       const next = { ...loadRecent(), [s.romName]: Date.now() };
       localStorage.setItem("gba_recent", JSON.stringify(next));
       setRecent(next);
@@ -221,7 +223,7 @@ export default function App() {
         source: "dropbox",
         romName: file.name,
         romPath: file.path_lower,
-        basePath: file.path_display.replace(/\.gba$/i, ""),
+        basePath: stripExtension(file.path_display),
       },
       () => dropbox.download(file.path_lower),
     );
@@ -319,6 +321,7 @@ export default function App() {
 
   const loadingGame = Boolean(session) && (emu.status === "idle" || emu.status === "loading");
   const title = useMemo(() => (session ? cleanTitle(session.romName) : ""), [session]);
+  const system = session ? systemForFile(session.romName) : null;
 
   const actions = {
     onSave: handleSave,
@@ -359,6 +362,7 @@ export default function App() {
           <main className="flex-1">
             {session ? (
               <DesktopPlayer
+                system={system!}
                 t={t}
                 title={title}
                 busy={busy}
@@ -389,6 +393,7 @@ export default function App() {
 
       {session && mobile && (
         <Handheld
+          system={system!}
           theme={settings.shell}
           vibration={settings.vibration}
           running={emu.status === "running"}

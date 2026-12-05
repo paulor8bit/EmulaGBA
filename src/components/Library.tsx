@@ -12,10 +12,17 @@ import {
 import { useMemo, useRef, useState } from "react";
 import type { Strings } from "../i18n";
 import type { DropboxEntry } from "../lib/dropbox";
+import {
+  ROM_ACCEPT,
+  SYSTEMS,
+  type SystemId,
+  stripExtension,
+  systemForFile,
+} from "../lib/systems";
 
 export const cleanTitle = (name: string) =>
   name
-    .replace(/\.gba$/i, "")
+    .replace(/\.[a-z0-9]{2,4}$/i, "")
     .replace(/[([][^)\]]*[)\]]/g, "")
     .replace(/[_.]+/g, " ")
     .replace(/\s+/g, " ")
@@ -88,6 +95,7 @@ export function Library({
   onPlayLocal,
 }: Props) {
   const [query, setQuery] = useState("");
+  const [systemFilter, setSystemFilter] = useState<SystemId | "all">("all");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const { roms, withSave } = useMemo(() => {
@@ -97,7 +105,7 @@ export function Library({
         .map((f) => f.path_lower.replace(/\.(state|srm)$/i, "")),
     );
     const roms = files
-      .filter((f) => /\.gba$/i.test(f.name))
+      .filter((f) => systemForFile(f.name))
       .sort(
         (a, b) =>
           (recent[b.name] ?? 0) - (recent[a.name] ?? 0) ||
@@ -105,24 +113,27 @@ export function Library({
       );
     const withSave = new Set(
       roms
-        .filter((r) => states.has(r.path_lower.replace(/\.gba$/i, "")))
+        .filter((r) => states.has(stripExtension(r.path_lower)))
         .map((r) => r.id),
     );
     return { roms, withSave };
   }, [files, recent]);
 
-  const filtered = query
-    ? roms.filter((r) =>
-        cleanTitle(r.name).toLowerCase().includes(query.toLowerCase()),
-      )
-    : roms;
+  const presentSystems = SYSTEMS.filter((sys) =>
+    roms.some((r) => systemForFile(r.name)?.id === sys.id),
+  );
+  const filtered = roms.filter(
+    (r) =>
+      (systemFilter === "all" || systemForFile(r.name)?.id === systemFilter) &&
+      (!query || cleanTitle(r.name).toLowerCase().includes(query.toLowerCase())),
+  );
 
   const localButton = (
     <>
       <input
         ref={fileInput}
         type="file"
-        accept=".gba"
+        accept={ROM_ACCEPT}
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0];
@@ -224,6 +235,27 @@ export function Library({
         </div>
       </div>
 
+      {presentSystems.length > 1 && (
+        <div className="-mt-2 flex flex-wrap gap-2">
+          {[{ id: "all" as const, short: t.all, color: "#ffffff" }, ...presentSystems].map(
+            (sys) => (
+              <button
+                key={sys.id}
+                type="button"
+                onClick={() => setSystemFilter(sys.id)}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  systemFilter === sys.id
+                    ? "border-white bg-white text-zinc-900"
+                    : "border-white/10 bg-white/5 text-zinc-300 hover:border-white/25"
+                }`}
+              >
+                {sys.short}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+
       {loadingFiles && roms.length === 0 ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
@@ -253,6 +285,17 @@ export function Library({
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
                   </span>
                 </div>
+                {(() => {
+                  const sys = systemForFile(file.name);
+                  return sys ? (
+                    <span
+                      className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white shadow"
+                      style={{ background: sys.color }}
+                    >
+                      {sys.short}
+                    </span>
+                  ) : null;
+                })()}
                 <div className="absolute left-2 top-2 flex gap-1">
                   {recent[file.name] && (
                     <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">

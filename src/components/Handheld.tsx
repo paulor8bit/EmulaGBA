@@ -1,6 +1,7 @@
 import { Menu } from "lucide-react";
 import React, { useCallback, useRef, useState } from "react";
-import type { GbaButton } from "../lib/keys";
+import type { PadButton } from "../lib/keys";
+import { buttonLabel, type SystemDef } from "../lib/systems";
 
 export type ShellTheme = "classic" | "purple" | "teal" | "black" | "clear";
 export const SHELL_THEMES: { id: ShellTheme; color: string }[] = [
@@ -11,7 +12,7 @@ export const SHELL_THEMES: { id: ShellTheme; color: string }[] = [
   { id: "clear", color: "rgba(214,226,240,0.6)" },
 ];
 
-type PressFn = (button: GbaButton, down: boolean) => void;
+type PressFn = (button: PadButton, down: boolean) => void;
 
 const useHaptics = (enabled: boolean) =>
   useCallback(() => {
@@ -23,17 +24,17 @@ const useHaptics = (enabled: boolean) =>
  * Lets the player slide a finger between directions / buttons.
  */
 function usePointerZone(
-  resolve: (x: number, y: number, rect: DOMRect) => GbaButton[],
+  resolve: (x: number, y: number, rect: DOMRect) => PadButton[],
   press: PressFn,
   haptic: () => void,
 ) {
-  const pointers = useRef(new Map<number, GbaButton[]>());
-  const [active, setActive] = useState<GbaButton[]>([]);
+  const pointers = useRef(new Map<number, PadButton[]>());
+  const [active, setActive] = useState<PadButton[]>([]);
 
-  const activeRef = useRef<GbaButton[]>([]);
+  const activeRef = useRef<PadButton[]>([]);
 
   const sync = () => {
-    const now = new Set<GbaButton>();
+    const now = new Set<PadButton>();
     for (const list of pointers.current.values()) list.forEach((b) => now.add(b));
     const prev = new Set(activeRef.current);
     let added = false;
@@ -91,7 +92,7 @@ const DPad = ({ press, haptic }: { press: PressFn; haptic: () => void }) => {
       const dy = (y - (rect.top + rect.height / 2)) / (rect.height / 2);
       if (Math.hypot(dx, dy) < 0.18) return [];
       const angle = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..180, 0 = right
-      const dirs: GbaButton[] = [];
+      const dirs: PadButton[] = [];
       // 8-way with generous cardinal zones (each diagonal = 40°).
       if (angle > -70 && angle < 70) dirs.push("right");
       if (angle > 110 || angle < -110) dirs.push("left");
@@ -104,7 +105,7 @@ const DPad = ({ press, haptic }: { press: PressFn; haptic: () => void }) => {
   );
   const tilt = active.length === 1 ? `tilt-${active[0]}` : "";
   const rotation: Record<string, number> = { up: 0, right: 90, down: 180, left: 270 };
-  const arrow = (b: GbaButton, left: string, top: string) => (
+  const arrow = (b: PadButton, left: string, top: string) => (
     <svg
       viewBox="0 0 24 24"
       className={`dpad-arrow ${active.includes(b) ? "active" : ""}`}
@@ -177,6 +178,100 @@ const ABPad = ({ press, haptic }: { press: PressFn; haptic: () => void }) => {
   );
 };
 
+type FaceButton = { button: PadButton; left: number; top: number };
+
+/** Free-form face buttons (SNES diamond, Mega Drive A/B/C) with chords. */
+const FacePad = ({
+  layout,
+  items,
+  system,
+  press,
+  haptic,
+}: {
+  layout: "diamond" | "abc";
+  items: FaceButton[];
+  system: SystemDef;
+  press: PressFn;
+  haptic: () => void;
+}) => {
+  const size = layout === "diamond" ? 0.34 : 0.3; // button diameter / width
+  const { active, handlers } = usePointerZone(
+    (x, y, rect) => {
+      const d = items
+        .map((it) => ({
+          b: it.button,
+          dist: Math.hypot(
+            x - (rect.left + (rect.width * it.left) / 100),
+            y - (rect.top + (rect.height * it.top) / 100),
+          ),
+        }))
+        .sort((p, q) => p.dist - q.dist);
+      const px = rect.width * size;
+      if (d[0].dist > px * 0.9) return [];
+      // Pressing between two buttons presses both.
+      return d
+        .filter((p, i) => i === 0 || (p.dist < px * 0.72 && p.dist - d[0].dist < px * 0.28))
+        .map((p) => p.b);
+    },
+    press,
+    haptic,
+  );
+  return (
+    <div className={`face face-${layout} hh-ab`} {...handlers} aria-label="Buttons">
+      {items.map((it) => (
+        <div
+          key={it.button}
+          className={`face-btn ${active.includes(it.button) ? "pressed" : ""}`}
+          style={{ left: `${it.left}%`, top: `${it.top}%`, width: `${size * 100}%` }}
+        >
+          {buttonLabel(system, it.button)}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const FaceButtons = ({
+  system,
+  press,
+  haptic,
+}: {
+  system: SystemDef;
+  press: PressFn;
+  haptic: () => void;
+}) => {
+  if (system.face === "diamond")
+    return (
+      <FacePad
+        layout="diamond"
+        system={system}
+        press={press}
+        haptic={haptic}
+        items={[
+          { button: "x", left: 50, top: 19 },
+          { button: "a", left: 81, top: 50 },
+          { button: "b", left: 50, top: 81 },
+          { button: "y", left: 19, top: 50 },
+        ]}
+      />
+    );
+  if (system.face === "abc")
+    return (
+      <FacePad
+        layout="abc"
+        system={system}
+        press={press}
+        haptic={haptic}
+        items={[
+          { button: "y", left: 17, top: 66 },
+          { button: "b", left: 50, top: 50 },
+          { button: "a", left: 83, top: 34 },
+        ]}
+      />
+    );
+  return <ABPad press={press} haptic={haptic} />;
+};
+
 const HoldButton = ({
   button,
   press,
@@ -184,7 +279,7 @@ const HoldButton = ({
   className,
   children,
 }: {
-  button: GbaButton;
+  button: PadButton;
   press: PressFn;
   haptic: () => void;
   className: string;
@@ -213,6 +308,7 @@ type Props = {
   onMenu: () => void;
   menuLabel: string;
   screenScale: number;
+  system: SystemDef;
 };
 
 export function Handheld({
@@ -226,21 +322,29 @@ export function Handheld({
   onMenu,
   menuLabel,
   screenScale,
+  system,
 }: Props) {
   const haptic = useHaptics(vibration);
   return (
     <div
       className={`handheld shell-${theme}`}
-      style={{ "--screen-scale": screenScale } as React.CSSProperties}
+      style={
+        {
+          "--screen-scale": screenScale,
+          "--screen-aspect": system.aspect,
+        } as React.CSSProperties
+      }
     >
-      <div className="hh-lr">
-        <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
-          L
-        </HoldButton>
-        <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
-          R
-        </HoldButton>
-      </div>
+      {system.shoulders && (
+        <div className="hh-lr">
+          <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
+            L
+          </HoldButton>
+          <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
+            R
+          </HoldButton>
+        </div>
+      )}
 
       <div className="hh-screen mt-1 landscape:mt-0 min-h-0">
         <div className="bezel">
@@ -273,18 +377,20 @@ export function Handheld({
       <div className="hh-brand flex items-baseline justify-start gap-2 px-2 pt-2">
         <span className="brand-text text-xl">EmulaGBA</span>
         <span className="text-[9px] font-bold tracking-[0.3em] opacity-60">
-          POCKET
+          {system.short}
         </span>
       </div>
 
       <DPad press={press} haptic={haptic} />
-      <ABPad press={press} haptic={haptic} />
+      <FaceButtons system={system} press={press} haptic={haptic} />
 
       <div className="hh-sys flex items-end justify-center gap-6 pb-2 landscape:justify-start landscape:pl-6 landscape:gap-5">
-        <div className="pill-wrap">
-          <HoldButton button="select" press={press} haptic={haptic} className="pill" />
-          <span className="pill-label">SELECT</span>
-        </div>
+        {system.select && (
+          <div className="pill-wrap">
+            <HoldButton button="select" press={press} haptic={haptic} className="pill" />
+            <span className="pill-label">SELECT</span>
+          </div>
+        )}
         <div className="pill-wrap">
           <HoldButton button="start" press={press} haptic={haptic} className="pill" />
           <span className="pill-label">START</span>

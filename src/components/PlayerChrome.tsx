@@ -10,7 +10,8 @@ import {
 import type { ReactNode } from "react";
 import type { Strings } from "../i18n";
 import { ScreenSizeSlider } from "./SettingsSheet";
-import { GBA_BUTTONS, type KeyBindings, prettyKey } from "../lib/keys";
+import { type KeyBindings, prettyKey } from "../lib/keys";
+import type { SystemDef } from "../lib/systems";
 
 type Actions = {
   onSave: () => void;
@@ -23,6 +24,7 @@ type Actions = {
 type DesktopProps = Actions & {
   t: Strings;
   screenScale: number;
+  system: SystemDef;
   title: string;
   busy: boolean;
   loading: boolean;
@@ -66,6 +68,7 @@ export function DesktopPlayer({
   bindings,
   attachScreen,
   screenScale,
+  system,
   onSave,
   onLoad,
   onQuit,
@@ -102,8 +105,8 @@ export function DesktopPlayer({
           id="game-frame"
           className="relative mx-auto overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ring-1 ring-black"
           style={{
-            aspectRatio: "3 / 2",
-            width: `calc(${screenScale} * min(100%, calc((100dvh - 230px) * 1.5)))`,
+            aspectRatio: String(system.aspect),
+            width: `calc(${screenScale} * min(100%, calc((100dvh - 230px) * ${system.aspect})))`,
           }}
         >
           <div ref={attachScreen} className="absolute inset-0" />
@@ -117,12 +120,15 @@ export function DesktopPlayer({
       </div>
 
       <div className="flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">
-        {GBA_BUTTONS.map((b) => (
+        <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: system.color }}>
+          {system.short}
+        </span>
+        {system.buttons.map((b) => (
           <span key={b} className="flex items-center gap-1.5">
             <kbd className="rounded-md bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200 shadow-[inset_0_-2px_0_rgba(0,0,0,0.4)]">
               {prettyKey(bindings[b])}
             </kbd>
-            {t.buttons[b]}
+            {system.labels?.[b] ?? t.buttons[b]}
           </span>
         ))}
       </div>
