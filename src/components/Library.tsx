@@ -17,7 +17,7 @@ import {
   SYSTEMS,
   type SystemId,
   stripExtension,
-  systemForFile,
+  systemForCloudFile as systemForFile,
 } from "../lib/systems";
 
 export const cleanTitle = (name: string) =>
@@ -78,7 +78,7 @@ type Props = {
   onDisconnect: () => void;
   onRefresh: () => void;
   onPlay: (file: DropboxEntry) => void;
-  onPlayLocal: (file: File) => void;
+  onPlayLocal: (files: File[]) => void;
 };
 
 export function Library({
@@ -134,10 +134,11 @@ export function Library({
         ref={fileInput}
         type="file"
         accept={ROM_ACCEPT}
+        multiple
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) onPlayLocal(f);
+          const picked = Array.from(e.target.files ?? []);
+          if (picked.length) onPlayLocal(picked);
           e.target.value = "";
         }}
       />
@@ -181,6 +182,7 @@ export function Library({
           <p className="text-xs text-zinc-500">
             {configured ? t.playLocalHint : t.notConfigured}
           </p>
+          <p className="text-xs text-zinc-500">{t.ps1Hint}</p>
         </div>
       </div>
     );

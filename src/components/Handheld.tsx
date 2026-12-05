@@ -222,7 +222,12 @@ const FacePad = ({
         <div
           key={it.button}
           className={`face-btn ${active.includes(it.button) ? "pressed" : ""}`}
-          style={{ left: `${it.left}%`, top: `${it.top}%`, width: `${size * 100}%` }}
+          style={{
+            left: `${it.left}%`,
+            top: `${it.top}%`,
+            width: `${size * 100}%`,
+            color: system.labelColors?.[it.button],
+          }}
         >
           {buttonLabel(system, it.button)}
         </div>
@@ -375,13 +380,24 @@ export function Handheld({
         <DPad press={press} haptic={haptic} />
         <div className="hh-right">
           {system.shoulders && (
-            <div className="hh-lr">
-              <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
-                L
-              </HoldButton>
-              <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
-                R
-              </HoldButton>
+            <div className={`hh-lr ${system.shoulders2 ? "dual" : ""}`}>
+              {(["l", "r"] as const).map((side) => (
+                <div key={side} className={`hh-${side} shoulder-group`}>
+                  {system.shoulders2 && (
+                    <HoldButton
+                      button={side === "l" ? "l2" : "r2"}
+                      press={press}
+                      haptic={haptic}
+                      className="shoulder small"
+                    >
+                      {buttonLabel(system, side === "l" ? "l2" : "r2")}
+                    </HoldButton>
+                  )}
+                  <HoldButton button={side} press={press} haptic={haptic} className="shoulder">
+                    {buttonLabel(system, side)}
+                  </HoldButton>
+                </div>
+              ))}
             </div>
           )}
           <FaceButtons system={system} press={press} haptic={haptic} />

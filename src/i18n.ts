@@ -6,8 +6,8 @@ const pt = {
   connecting: "Conectando…",
   notConfigured:
     "VITE_DROPBOX_CLIENT_ID não configurado. Veja o README para criar o app no Dropbox.",
-  playLocal: "Abrir ROM do aparelho",
-  playLocalHint: "Saves de ROMs locais ficam guardados neste navegador.",
+  playLocal: "Abrir ROM do aparelho (inclui PlayStation)",
+  playLocalHint: "ROMs do aparelho: com o Dropbox conectado, os saves vão para a pasta saves/ do Dropbox.",
   library: "Biblioteca",
   search: "Buscar jogo…",
   refresh: "Atualizar",
@@ -68,6 +68,8 @@ const pt = {
     y: "Y",
     l: "L",
     r: "R",
+    l2: "L2",
+    r2: "R2",
     start: "Start",
     select: "Select",
   },
@@ -79,7 +81,18 @@ const pt = {
     clear: "Cristal",
   },
   gamepadHint: "Controles USB/Bluetooth também funcionam.",
-  mdHint: "Mega Drive: os botões A, B e C usam as teclas de Y, B e A.",
+  mdHint: "Mega Drive: os botões A, B e C usam as teclas de Y, B e A. PlayStation: △ ○ ✕ □ usam X, A, B e Y.",
+  ps1Hint:
+    "PlayStation: escolha o .chd ou .pbp, ou o .cue junto com todos os .bin do jogo. A ROM fica no aparelho; só os saves vão para o Dropbox.",
+  ps1Bios: "BIOS do PlayStation (opcional)",
+  ps1BiosHint:
+    "O emulador já tem uma BIOS própria. Alguns jogos só funcionam com a original (ex.: scph5501.bin). Ela fica salva só neste navegador.",
+  chooseBios: "Escolher BIOS",
+  removeBios: "Remover",
+  noBios: "Nenhuma (usando a interna)",
+  cueMissingBin: "O .cue precisa ser escolhido junto com os arquivos .bin do jogo.",
+  savesInDropbox: "Os saves deste jogo vão para o Dropbox.",
+  savesLocal: "Dropbox não conectado: os saves ficam neste navegador.",
   rotateHint: "Gire o celular para jogar na horizontal.",
 };
 
@@ -93,8 +106,8 @@ const en: Strings = {
   connecting: "Connecting…",
   notConfigured:
     "VITE_DROPBOX_CLIENT_ID is not set. See the README to create the Dropbox app.",
-  playLocal: "Open ROM from device",
-  playLocalHint: "Saves for local ROMs are kept in this browser.",
+  playLocal: "Open ROM from device (incl. PlayStation)",
+  playLocalHint: "Device ROMs: with Dropbox connected, saves go to the saves/ folder on Dropbox.",
   library: "Library",
   search: "Search games…",
   refresh: "Refresh",
@@ -155,6 +168,8 @@ const en: Strings = {
     y: "Y",
     l: "L",
     r: "R",
+    l2: "L2",
+    r2: "R2",
     start: "Start",
     select: "Select",
   },
@@ -166,7 +181,18 @@ const en: Strings = {
     clear: "Crystal",
   },
   gamepadHint: "USB/Bluetooth gamepads work too.",
-  mdHint: "Mega Drive: buttons A, B and C use the Y, B and A keys.",
+  mdHint: "Mega Drive: buttons A, B and C use the Y, B and A keys. PlayStation: △ ○ ✕ □ use X, A, B and Y.",
+  ps1Hint:
+    "PlayStation: pick the .chd or .pbp, or the .cue together with all of the game's .bin files. The ROM stays on your device; only saves go to Dropbox.",
+  ps1Bios: "PlayStation BIOS (optional)",
+  ps1BiosHint:
+    "The emulator has a built-in BIOS. Some games only work with the original one (e.g. scph5501.bin). It is stored only in this browser.",
+  chooseBios: "Choose BIOS",
+  removeBios: "Remove",
+  noBios: "None (using built-in)",
+  cueMissingBin: "Pick the .cue together with the game's .bin files.",
+  savesInDropbox: "This game's saves go to Dropbox.",
+  savesLocal: "Dropbox not connected: saves are kept in this browser.",
   rotateHint: "Rotate your phone to play in landscape.",
 };
 

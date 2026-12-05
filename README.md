@@ -15,6 +15,11 @@ Um emulador de Game Boy Advance (GBA) via web, construído com React, TypeScript
   | NES | `.nes` | FCEUmm |
   | Super Nintendo | `.sfc`, `.smc` | Snes9x |
   | Mega Drive / Genesis | `.md`, `.gen`, `.smd`, `.bin` | Genesis Plus GX |
+  | PlayStation | `.chd`, `.pbp`, `.cue` + `.bin` | PCSX ReARMed |
+
+  **PlayStation**: as ROMs são grandes, então ficam no aparelho (botão "Abrir ROM do aparelho"; para `.cue`, selecione o `.cue` junto com todos os `.bin`). Só os saves vão para o Dropbox, em `saves/PS1/`. A BIOS original (ex.: `scph5501.bin`) é opcional e pode ser escolhida em Configurações; ela fica só no navegador.
+
+  ROMs abertas do aparelho (de qualquer console) guardam os saves em `saves/<console>/` no Dropbox quando ele está conectado, ou no navegador quando não está.
 
   O controle na tela se adapta a cada console (A/B, losango X/Y/A/B do SNES, A/B/C do Mega Drive, com ou sem L/R) e a tela usa a proporção certa.
 

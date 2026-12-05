@@ -30,3 +30,6 @@ export const localGet = (key: string) =>
 
 export const localSet = (key: string, value: Blob) =>
   run<void>("readwrite", (s) => s.put(value, key));
+
+export const localDelete = (key: string) =>
+  run<void>("readwrite", (s) => s.delete(key));

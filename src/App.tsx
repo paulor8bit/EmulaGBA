@@ -13,11 +13,11 @@ import { detectLang, type Lang, translations } from "./i18n";
 import * as dropbox from "./lib/dropbox";
 import { type KeyBindings, loadBindings, loadKeyboardLayout, saveBindings } from "./lib/keys";
 import { localGet, localSet } from "./lib/localStore";
-import { stripExtension, systemForFile } from "./lib/systems";
+import { resolvePickedFiles, stripExtension, systemForFile } from "./lib/systems";
 
 type Session =
   | { source: "dropbox"; romName: string; romPath: string; basePath: string }
-  | { source: "local"; romName: string; file: File };
+  | { source: "local"; romName: string; files: File[]; cloudBase: string };
 
 type SaveKind = "state" | "srm";
 
@@ -172,13 +172,23 @@ export default function App() {
 
   /* ------------------------------ save storage ----------------------------- */
 
-  const readSave = async (s: Session, kind: SaveKind) =>
-    s.source === "dropbox"
-      ? dropbox.tryDownload(`${s.basePath}.${kind}`)
-      : localGet(`${kind}:${s.romName}`);
+  /*
+   * ROMs from Dropbox keep their saves next to the ROM.
+   * ROMs from the device (e.g. PlayStation) save to Dropbox under
+   * /saves/<system>/ when connected, otherwise in this browser.
+   */
+  const readSave = async (s: Session, kind: SaveKind) => {
+    if (s.source === "dropbox") return dropbox.tryDownload(`${s.basePath}.${kind}`);
+    if (dropbox.isLoggedIn()) {
+      const cloud = await dropbox.tryDownload(`${s.cloudBase}.${kind}`).catch(() => null);
+      if (cloud) return cloud;
+    }
+    return localGet(`${kind}:${s.romName}`);
+  };
 
   const writeSave = async (s: Session, kind: SaveKind, blob: Blob) => {
     if (s.source === "dropbox") await dropbox.upload(`${s.basePath}.${kind}`, blob);
+    else if (dropbox.isLoggedIn()) await dropbox.upload(`${s.cloudBase}.${kind}`, blob);
     else await localSet(`${kind}:${s.romName}`, blob);
   };
 
@@ -194,7 +204,10 @@ export default function App() {
 
   /* -------------------------------- gameplay ------------------------------- */
 
-  const startSession = async (s: Session, getRom: () => Promise<Blob | File>) => {
+  const startSession = async (
+    s: Session,
+    getRom: () => Promise<Blob | File | File[]>,
+  ) => {
     const system = systemForFile(s.romName);
     if (!system) {
       show(t.selectGba, "error");
@@ -203,11 +216,16 @@ export default function App() {
     setSession(s);
     setMenuOpen(false);
     try {
-      const [rom, sram] = await Promise.all([
+      const [rom, sram, bios] = await Promise.all([
         getRom(),
         readSave(s, "srm").catch(() => null),
+        system.id === "ps1"
+          ? (localGet("bios:ps1").catch(() => null) as Promise<File | null>)
+          : null,
       ]);
-      await emu.launch({ rom, romName: s.romName, core: system.core, sram });
+      await emu.launch({ rom, romName: s.romName, core: system.core, sram, bios });
+      if (s.source === "local")
+        show(dropbox.isLoggedIn() ? t.savesInDropbox : t.savesLocal, "info");
       const next = { ...loadRecent(), [s.romName]: Date.now() };
       localStorage.setItem("gba_recent", JSON.stringify(next));
       setRecent(next);
@@ -228,8 +246,27 @@ export default function App() {
       () => dropbox.download(file.path_lower),
     );
 
-  const playLocal = (file: File) =>
-    startSession({ source: "local", romName: file.name, file }, async () => file);
+  const playLocal = (picked: File[]) => {
+    const game = resolvePickedFiles(picked);
+    if (!game || !game.system) {
+      show(t.selectGba, "error");
+      return;
+    }
+    if (game.missingTracks) {
+      show(t.cueMissingBin, "error");
+      return;
+    }
+    const base = stripExtension(game.main.name).replace(/[\\/:*?"<>|]/g, "_");
+    return startSession(
+      {
+        source: "local",
+        romName: game.main.name,
+        files: game.files,
+        cloudBase: `/saves/${game.system.short}/${base}`,
+      },
+      async () => (game.files.length > 1 ? game.files : game.main),
+    );
+  };
 
   const closeMenu = () => {
     setMenuOpen(false);

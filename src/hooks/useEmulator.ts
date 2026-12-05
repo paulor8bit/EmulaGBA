@@ -10,10 +10,12 @@ import {
 export type EmulatorStatus = "idle" | "loading" | "running" | "paused";
 
 type LaunchOptions = {
-  rom: Blob | File;
+  /** One ROM file, or a .cue followed by its tracks. */
+  rom: Blob | File | File[];
   romName: string;
   core: string;
   sram?: Blob | null;
+  bios?: File | null;
 };
 
 const RETROARCH_CONFIG = {
@@ -156,7 +158,7 @@ export function useEmulator(bindings: KeyBindings) {
   useEffect(() => teardown, [teardown]);
 
   const launch = useCallback(
-    async ({ rom, romName, core, sram }: LaunchOptions) => {
+    async ({ rom, romName, core, sram, bios }: LaunchOptions) => {
       teardown();
       setStatus("loading");
 
@@ -173,11 +175,16 @@ export function useEmulator(bindings: KeyBindings) {
       canvasRef.current = canvas;
 
       try {
-        const file = rom instanceof File ? rom : new File([rom], romName);
+        const file = Array.isArray(rom)
+          ? rom
+          : rom instanceof File
+            ? rom
+            : new File([rom], romName);
         const nostalgist = await Nostalgist.launch({
           core,
           rom: file,
           sram: sram ?? undefined,
+          bios: bios ? [bios] : undefined,
           element: canvas,
           style: { width: "100%", height: "100%", display: "block" },
           retroarchConfig: RETROARCH_CONFIG,

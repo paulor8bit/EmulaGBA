@@ -231,6 +231,9 @@ body {
   .hh-lr .shoulder {
     min-width: min(22cqw, 96px);
   }
+  .handheld .hh-lr.dual ~ .face-diamond {
+    width: min(44cqw, calc(var(--ctrl-h) - 76px), 210px);
+  }
   /* Thin bezel so the game screen uses almost the whole width. */
   .handheld {
     padding-left: max(env(safe-area-inset-left), 4px);
@@ -266,6 +269,15 @@ body {
   height: 30px;
   border-radius: 10px;
 }
+.shoulder-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.hh-lr .shoulder.small {
+  height: 24px;
+  font-size: 12px;
+}
 .hh-screen { grid-area: screen; }
 .hh-brand { grid-area: brand; }
 .hh-dpad { grid-area: dpad; align-self: center; justify-self: center; }
@@ -290,6 +302,9 @@ body {
   .hh-lr { display: contents; }
   .hh-l { grid-area: l; }
   .hh-r { grid-area: r; }
+  .hh-lr.dual .shoulder-group { flex-direction: row; }
+  .hh-lr.dual .hh-r.shoulder-group { flex-direction: row-reverse; }
+  .hh-lr.dual .shoulder { flex: 1; height: 30px; }
   .hh-lr .shoulder {
     min-width: 0;
     height: 34px;

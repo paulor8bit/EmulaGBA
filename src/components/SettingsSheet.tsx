@@ -1,4 +1,5 @@
-import { Keyboard, Maximize, Monitor, Palette, RotateCcw, Smartphone, Sparkles, X } from "lucide-react";
+import { Cpu, Keyboard, Maximize, Monitor, Palette, RotateCcw, Smartphone, Sparkles, X } from "lucide-react";
+import { localDelete, localGet, localSet } from "../lib/localStore";
 
 export const ScreenSizeSlider = ({
   label,
@@ -116,6 +117,13 @@ export function SettingsSheet({
   onClose,
 }: Props) {
   const [editing, setEditing] = useState<PadButton | null>(null);
+  const [biosName, setBiosName] = useState<string | null>(null);
+
+  useEffect(() => {
+    localGet("bios:ps1")
+      .then((b) => setBiosName(b instanceof File ? b.name : b ? "bios.bin" : null))
+      .catch(() => setBiosName(null));
+  }, []);
 
   useEffect(() => {
     if (!editing) {
@@ -265,6 +273,42 @@ export function SettingsSheet({
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t.resetDefaults}
               </button>
+            </div>
+          </Section>
+
+          <Section icon={<Cpu className="h-3.5 w-3.5" />} title={t.ps1Bios}>
+            <p className="text-sm text-zinc-400">{t.ps1BiosHint}</p>
+            <div className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-sm">
+              <span className="flex-1 truncate font-mono text-xs text-zinc-300">
+                {biosName ?? t.noBios}
+              </span>
+              <label className="cursor-pointer rounded-lg bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20">
+                {t.chooseBios}
+                <input
+                  type="file"
+                  accept=".bin"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!f) return;
+                    await localSet("bios:ps1", f);
+                    setBiosName(f.name);
+                  }}
+                />
+              </label>
+              {biosName && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await localDelete("bios:ps1");
+                    setBiosName(null);
+                  }}
+                  className="rounded-lg px-2 py-1.5 text-xs text-zinc-400 hover:text-red-400"
+                >
+                  {t.removeBios}
+                </button>
+              )}
             </div>
           </Section>
 

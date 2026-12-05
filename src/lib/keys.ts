@@ -19,6 +19,8 @@ export const PAD_BUTTONS = [
   "y",
   "l",
   "r",
+  "l2",
+  "r2",
   "start",
   "select",
 ] as const;
@@ -37,6 +39,8 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   y: "KeyA",
   l: "KeyQ",
   r: "KeyW",
+  l2: "Digit1",
+  r2: "Digit2",
   start: "Enter",
   select: "ShiftRight",
 };
@@ -53,6 +57,8 @@ export const RETRO_INTERNAL_KEYS: KeyBindings = {
   y: "a",
   l: "q",
   r: "w",
+  l2: "e",
+  r2: "r",
   start: "enter",
   select: "rshift",
 };
@@ -104,7 +110,7 @@ export const loadBindings = (): KeyBindings => {
       }
     }
     // Buttons added in newer versions (x, y): never clash with saved keys.
-    const spare = ["KeyS", "KeyA", "KeyQ", "KeyW", "KeyC", "KeyV", "KeyD", "KeyF", "KeyE", "KeyR"];
+    const spare = ["KeyS", "KeyA", "KeyQ", "KeyW", "Digit1", "Digit2", "KeyC", "KeyV", "KeyD", "KeyF", "KeyE", "KeyR"];
     for (const b of PAD_BUTTONS) {
       if (saved.has(b)) continue;
       const used = new Set(PAD_BUTTONS.filter((o) => o !== b).map((o) => result[o]));
