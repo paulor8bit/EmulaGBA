@@ -11,14 +11,17 @@ Um emulador de Game Boy Advance (GBA) via web, construído com React, TypeScript
   - Conecte sua conta do Dropbox.
   - O emulador lê automaticamente arquivos `.gba` da pasta do aplicativo no seu Dropbox.
   - Salve e carregue o estado do jogo (Save States) diretamente na nuvem, permitindo continuar de onde parou em qualquer dispositivo.
+- **Saves do jogo (SRAM)**: o save interno do jogo (bateria) é baixado ao abrir e enviado ao Dropbox ao sair ou ao minimizar o app (`.srm`).
+- **ROMs do aparelho**: abra um `.gba` local sem Dropbox; os saves ficam guardados no navegador (IndexedDB).
 - **Controles Personalizáveis**:
-  - Mapeie as teclas do teclado para os botões do GBA (A, B, L, R, Start, Select, D-Pad).
-  - As configurações são salvas localmente no navegador.
-- **Modo Mobile (Celular)**:
-  - Alterne entre o modo "PC (Teclado)" e "Celular (Toque)".
-  - O modo Celular exibe um Gamepad Virtual na tela (D-Pad, botões de ação e ombro) otimizado para telas de toque.
-- **Internacionalização (i18n)**:
-  - Suporte para os idiomas Português (PT) e Inglês (EN).
+  - Mapeie qualquer tecla para os botões do GBA. As teclas são gravadas pela posição física (`KeyboardEvent.code`), então funcionam em qualquer layout (ABNT2, US…) e sistema, inclusive no Windows.
+  - Mudanças valem na hora, até durante o jogo, e são salvas automaticamente. Teclas repetidas são trocadas entre os botões; Esc cancela.
+  - Controles USB/Bluetooth são reconhecidos automaticamente.
+- **Modo Celular (console portátil)**:
+  - Detectado automaticamente em telas de toque (ou escolha PC/Celular nas configurações).
+  - Tela de console portátil clássico com D-pad de 8 direções (dá para deslizar o dedo), A/B com toque duplo, L/R, Start/Select, vibração e 5 cores de carcaça.
+  - Funciona na vertical e na horizontal; menu com pausa, salvar/carregar estado e tela cheia.
+- **Internacionalização (i18n)**: Português e Inglês (detectado pelo navegador).
 
 ## 🛠️ Tecnologias Utilizadas
 
@@ -30,7 +33,7 @@ Um emulador de Game Boy Advance (GBA) via web, construído com React, TypeScript
 - **Emulação**:
   - [Nostalgist.js](https://nostalgist.js.org/) (Wrapper para RetroArch no navegador, utilizando o core `mgba`).
 - **Autenticação**:
-  - Fluxo **OAuth 2.0 PKCE** (Proof Key for Code Exchange) com a API do Dropbox.
+  - Fluxo **OAuth 2.0 PKCE** (Proof Key for Code Exchange) com a API do Dropbox, por redirecionamento (sem popup) e com renovação automática do token.
   - 100% Client-Side (não requer backend).
 
 ## 📦 Como Executar Localmente
@@ -70,7 +73,6 @@ Um emulador de Game Boy Advance (GBA) via web, construído com React, TypeScript
 3.  Crie um arquivo `.env` na raiz do projeto baseado no `.env.example` e preencha com o seu Client ID do Dropbox:
     ```env
     VITE_DROPBOX_CLIENT_ID=seu_app_key_aqui
-    APP_URL=http://localhost:3000
     ```
 
 4.  Inicie o servidor de desenvolvimento:
@@ -88,7 +90,7 @@ Para compilar o projeto para produção:
 ```bash
 npm run build
 ```
-Os arquivos compilados estarão na pasta `dist/`.
+Os arquivos compilados estarão na pasta `dist/`. O build também gera `dist/200.html`, para que hosts estáticos como o Surge sirvam o app na rota `/auth/callback`.
 
 **Exemplo com Surge.sh**:
 ```bash
@@ -100,13 +102,13 @@ surge dist/ seu-dominio-emulagba.surge.sh
 ## 🎮 Como Usar
 
 1.  **Conectar**: Clique em "Conectar com o Dropbox" e autorize o aplicativo.
-2.  **Adicionar ROMs**: Após conectar, uma pasta será criada no seu Dropbox em `Aplicativos/NOME_DO_SEU_APP`. Coloque seus arquivos `.gba` (ROMs) dentro desta pasta.
+2.  **Adicionar ROMs**: Após conectar, uma pasta será criada no seu Dropbox em `Aplicativos/NOME_DO_SEU_APP`. Coloque seus arquivos `.gba` (ROMs) dentro desta pasta (subpastas também são lidas).
 3.  **Jogar**: Volte ao EmulaGBA, clique em "Atualizar" se necessário, e clique em "Jogar" ao lado da ROM desejada.
 4.  **Controles**:
     - Clique no ícone de engrenagem (⚙️) para configurar suas teclas ou ativar o Gamepad Virtual para celular.
 5.  **Saves**:
-    - Durante o jogo, clique em "Salvar Estado" para salvar seu progresso no Dropbox.
-    - Clique em "Carregar Estado" para continuar de onde parou.
+    - "Salvar" grava um save state (`.state`) ao lado da ROM no Dropbox; "Carregar" volta para ele.
+    - O save interno do jogo (`.srm`) é sincronizado sozinho ao sair.
 
 ## 📝 Licença
 

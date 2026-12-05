@@ -1,0 +1,198 @@
+import {
+  ArrowLeft,
+  Download,
+  Maximize2,
+  Play,
+  Settings,
+  Upload,
+  X,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import type { Strings } from "../i18n";
+import { GBA_BUTTONS, type KeyBindings, prettyKey } from "../lib/keys";
+
+type Actions = {
+  onSave: () => void;
+  onLoad: () => void;
+  onQuit: () => void;
+  onSettings: () => void;
+  onFullscreen: () => void;
+};
+
+type DesktopProps = Actions & {
+  t: Strings;
+  title: string;
+  busy: boolean;
+  loading: boolean;
+  bindings: KeyBindings;
+  attachScreen: (el: HTMLElement | null) => void;
+};
+
+const ToolButton = ({
+  onClick,
+  icon,
+  label,
+  disabled,
+  accent,
+}: {
+  onClick: () => void;
+  icon: ReactNode;
+  label: string;
+  disabled?: boolean;
+  accent?: boolean;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition disabled:opacity-40 ${
+      accent
+        ? "bg-white text-zinc-900 hover:bg-zinc-200"
+        : "text-zinc-300 hover:bg-white/10 hover:text-white"
+    }`}
+  >
+    {icon}
+    <span className="hidden md:inline">{label}</span>
+  </button>
+);
+
+export function DesktopPlayer({
+  t,
+  title,
+  busy,
+  loading,
+  bindings,
+  attachScreen,
+  onSave,
+  onLoad,
+  onQuit,
+  onSettings,
+  onFullscreen,
+}: DesktopProps) {
+  return (
+    <div className="pop-in flex flex-col items-center gap-5">
+      <div className="glass flex w-full max-w-5xl items-center gap-2 rounded-2xl p-1.5">
+        <ToolButton onClick={onQuit} icon={<ArrowLeft className="h-4 w-4" />} label={t.stop} />
+        <div className="min-w-0 flex-1 px-2 text-center">
+          <p className="truncate font-display font-semibold text-white">{title}</p>
+        </div>
+        <ToolButton
+          onClick={onLoad}
+          disabled={busy || loading}
+          icon={<Download className="h-4 w-4" />}
+          label={t.loadState}
+        />
+        <ToolButton
+          onClick={onSave}
+          disabled={busy || loading}
+          accent
+          icon={<Upload className="h-4 w-4" />}
+          label={t.saveState}
+        />
+        <ToolButton onClick={onFullscreen} icon={<Maximize2 className="h-4 w-4" />} label={t.fullscreen} />
+        <ToolButton onClick={onSettings} icon={<Settings className="h-4 w-4" />} label={t.settings} />
+      </div>
+
+      <div className="relative w-full max-w-5xl">
+        <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-indigo-500/25 via-fuchsia-500/10 to-transparent blur-3xl" />
+        <div
+          id="game-frame"
+          className="relative mx-auto overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ring-1 ring-black"
+          style={{ aspectRatio: "3 / 2", width: "min(100%, calc((100dvh - 230px) * 1.5))" }}
+        >
+          <div ref={attachScreen} className="absolute inset-0" />
+          {loading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-indigo-400" />
+              <span className="text-sm text-zinc-400">{t.loadingGame}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">
+        {GBA_BUTTONS.map((b) => (
+          <span key={b} className="flex items-center gap-1.5">
+            <kbd className="rounded-md bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[11px] text-zinc-200 shadow-[inset_0_-2px_0_rgba(0,0,0,0.4)]">
+              {prettyKey(bindings[b])}
+            </kbd>
+            {t.buttons[b]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+type MenuProps = Actions & {
+  t: Strings;
+  title: string;
+  busy: boolean;
+  onResume: () => void;
+};
+
+export function MobileMenu({
+  t,
+  title,
+  busy,
+  onResume,
+  onSave,
+  onLoad,
+  onQuit,
+  onSettings,
+  onFullscreen,
+}: MenuProps) {
+  const item =
+    "flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/5 py-4 text-sm font-medium text-zinc-200 active:bg-white/15 disabled:opacity-40";
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm"
+      onPointerDown={(e) => e.target === e.currentTarget && onResume()}
+    >
+      <div className="slide-up w-full max-w-lg rounded-t-3xl border-t border-white/10 bg-zinc-950/95 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" />
+        <div className="mb-4 flex items-center justify-between">
+          <p className="truncate font-display text-lg font-semibold">{title}</p>
+          <button type="button" onClick={onResume} className="rounded-full p-2 text-zinc-400 active:bg-white/10">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={onResume}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-4 font-semibold text-zinc-900 active:bg-zinc-200"
+        >
+          <Play className="h-5 w-5 fill-current" />
+          {t.resume}
+        </button>
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" className={item} onClick={onSave} disabled={busy}>
+            <Upload className="h-5 w-5" />
+            {t.saveState}
+          </button>
+          <button type="button" className={item} onClick={onLoad} disabled={busy}>
+            <Download className="h-5 w-5" />
+            {t.loadState}
+          </button>
+          <button type="button" className={item} onClick={onFullscreen}>
+            <Maximize2 className="h-5 w-5" />
+            {t.fullscreen}
+          </button>
+          <button type="button" className={item} onClick={onSettings}>
+            <Settings className="h-5 w-5" />
+            {t.settings}
+          </button>
+          <button
+            type="button"
+            className={`${item} col-span-2 text-red-300`}
+            onClick={onQuit}
+            disabled={busy}
+          >
+            <ArrowLeft className="h-5 w-5" />
+            {t.stop}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
