@@ -103,13 +103,30 @@ const DPad = ({ press, haptic }: { press: PressFn; haptic: () => void }) => {
     haptic,
   );
   const tilt = active.length === 1 ? `tilt-${active[0]}` : "";
-  const arrow = (b: GbaButton, left: string, top: string, glyph: string) => (
-    <span
+  const rotation: Record<string, number> = { up: 0, right: 90, down: 180, left: 270 };
+  const arrow = (b: GbaButton, left: string, top: string) => (
+    <svg
+      viewBox="0 0 24 24"
       className={`dpad-arrow ${active.includes(b) ? "active" : ""}`}
       style={{ left, top }}
+      aria-hidden
     >
-      {glyph}
-    </span>
+      <path
+        d="M12 6 L19 16 L5 16 Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinejoin="round"
+        transform={`rotate(${rotation[b]} 12 12)`}
+      />
+    </svg>
+  );
+  const ridges = (dir: "h" | "v", style: React.CSSProperties) => (
+    <div className={`dpad-ridges ${dir}`} style={style}>
+      <span />
+      <span />
+      <span />
+    </div>
   );
   return (
     <div className="dpad hh-dpad" {...handlers} aria-label="D-pad">
@@ -117,10 +134,14 @@ const DPad = ({ press, haptic }: { press: PressFn; haptic: () => void }) => {
         <div className="dpad-arm h" />
         <div className="dpad-arm v" />
         <div className="dpad-center" />
-        {arrow("up", "50%", "12%", "▲")}
-        {arrow("down", "50%", "88%", "▼")}
-        {arrow("left", "12%", "50%", "◀")}
-        {arrow("right", "88%", "50%", "▶")}
+        {ridges("v", { left: "50%", top: "24%", transform: "translate(-50%,-50%)" })}
+        {ridges("v", { left: "50%", top: "76%", transform: "translate(-50%,-50%)" })}
+        {ridges("h", { left: "24%", top: "50%", transform: "translate(-50%,-50%)" })}
+        {ridges("h", { left: "76%", top: "50%", transform: "translate(-50%,-50%)" })}
+        {arrow("up", "50%", "11%")}
+        {arrow("down", "50%", "89%")}
+        {arrow("left", "11%", "50%")}
+        {arrow("right", "89%", "50%")}
       </div>
     </div>
   );
@@ -191,6 +212,7 @@ type Props = {
   press: PressFn;
   onMenu: () => void;
   menuLabel: string;
+  screenScale: number;
 };
 
 export function Handheld({
@@ -203,18 +225,24 @@ export function Handheld({
   press,
   onMenu,
   menuLabel,
+  screenScale,
 }: Props) {
   const haptic = useHaptics(vibration);
   return (
-    <div className={`handheld shell-${theme}`}>
-      <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
-        L
-      </HoldButton>
-      <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
-        R
-      </HoldButton>
+    <div
+      className={`handheld shell-${theme}`}
+      style={{ "--screen-scale": screenScale } as React.CSSProperties}
+    >
+      <div className="hh-lr">
+        <HoldButton button="l" press={press} haptic={haptic} className="shoulder hh-l">
+          L
+        </HoldButton>
+        <HoldButton button="r" press={press} haptic={haptic} className="shoulder hh-r">
+          R
+        </HoldButton>
+      </div>
 
-      <div className="hh-screen mt-3 landscape:mt-0 min-h-0">
+      <div className="hh-screen mt-1 landscape:mt-0 min-h-0">
         <div className="bezel">
           <div className="flex items-center gap-2 mb-2 text-[9px] font-semibold tracking-[0.18em] text-[var(--bezel-text)]">
             <span className={`led ${running ? "on" : ""}`} />

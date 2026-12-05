@@ -177,13 +177,16 @@ body {
   overscroll-behavior: none;
   padding: max(env(safe-area-inset-top), 10px) max(env(safe-area-inset-right), 14px)
     max(env(safe-area-inset-bottom), 14px) max(env(safe-area-inset-left), 14px);
+  --screen-scale: 1;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto auto 1fr auto;
   grid-template-areas:
-    "l r"
     "screen screen"
     "brand brand"
+    ". ."
+    "dpad lr"
     "dpad ab"
+    ". ."
     "sys sys";
   column-gap: 8px;
 }
@@ -192,8 +195,19 @@ body {
   background-color: #0e1420;
 }
 
-.hh-l { grid-area: l; justify-self: start; }
-.hh-r { grid-area: r; justify-self: end; }
+/* Portrait: L and R sit together right above A/B. */
+.hh-lr {
+  grid-area: lr;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.hh-lr .shoulder {
+  min-width: 72px;
+  height: 30px;
+  border-radius: 10px;
+}
 .hh-screen { grid-area: screen; }
 .hh-brand { grid-area: brand; }
 .hh-dpad { grid-area: dpad; align-self: center; justify-self: center; }
@@ -214,7 +228,20 @@ body {
   }
   .hh-brand { display: none; }
   .hh-sys { grid-area: sys; }
-  .hh-l, .hh-r { justify-self: stretch; }
+  .hh-lr { display: contents; }
+  .hh-l { grid-area: l; }
+  .hh-r { grid-area: r; }
+  .hh-lr .shoulder {
+    min-width: 0;
+    height: 34px;
+    border-radius: 10px 10px 18px 18px;
+  }
+}
+
+/* Adjustable screen size (portrait). */
+.hh-screen .bezel {
+  width: calc(var(--screen-scale) * 100%);
+  margin: 0 auto;
 }
 
 .bezel {
@@ -235,6 +262,9 @@ body {
   position: relative;
 }
 @media (orientation: landscape) {
+  .hh-screen .bezel {
+    width: auto;
+  }
   .bezel {
     height: 100%;
     display: flex;
@@ -245,7 +275,7 @@ body {
   }
   .bezel-screen {
     /* leave room for the controls on both sides */
-    width: min(calc(100vw - 420px), calc((100dvh - 64px) * 1.5));
+    width: calc(var(--screen-scale) * min(calc(100vw - 420px), calc((100dvh - 64px) * 1.5)));
     height: auto;
   }
   .dpad {
@@ -299,7 +329,9 @@ body {
 }
 .dpad-arm {
   position: absolute;
-  background: var(--dpad);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), transparent 45%, rgba(0, 0, 0, 0.25)),
+    var(--dpad);
   box-shadow:
     inset 0 2px 1px rgba(255, 255, 255, 0.12),
     0 3px 0 rgba(0, 0, 0, 0.35),
@@ -327,19 +359,39 @@ body {
   width: 20%;
   height: 20%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.35));
+  background: radial-gradient(circle at 50% 40%, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.05) 75%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 .dpad-arrow {
   position: absolute;
-  color: rgba(255, 255, 255, 0.28);
-  font-size: 12px;
-  line-height: 1;
+  width: 16%;
+  height: 16%;
   transform: translate(-50%, -50%);
-  transition: color 0.05s;
+  color: #fff;
+  opacity: 0.28;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.8));
+  transition: opacity 0.08s, filter 0.08s;
+  pointer-events: none;
 }
 .dpad-arrow.active {
-  color: rgba(255, 255, 255, 0.9);
+  opacity: 0.95;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
 }
+/* Grip ridges on each arm */
+.dpad-ridges {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  pointer-events: none;
+}
+.dpad-ridges span {
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-radius: 2px;
+}
+.dpad-ridges.h { flex-direction: column; }
+.dpad-ridges.h span { width: 12px; height: 2px; }
+.dpad-ridges.v span { width: 2px; height: 12px; }
 .dpad .tilt-up { transform: perspective(300px) rotateX(10deg); }
 .dpad .tilt-down { transform: perspective(300px) rotateX(-10deg); }
 .dpad .tilt-left { transform: perspective(300px) rotateY(-10deg); }

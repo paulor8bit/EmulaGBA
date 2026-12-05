@@ -1,4 +1,30 @@
-import { Keyboard, Monitor, Palette, RotateCcw, Smartphone, Sparkles, X } from "lucide-react";
+import { Keyboard, Maximize, Monitor, Palette, RotateCcw, Smartphone, Sparkles, X } from "lucide-react";
+
+export const ScreenSizeSlider = ({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+}) => (
+  <label className="flex items-center gap-4 rounded-xl bg-white/5 px-4 py-3 text-sm">
+    <span className="shrink-0 text-zinc-300">{label}</span>
+    <input
+      type="range"
+      min={60}
+      max={100}
+      step={5}
+      value={Math.round(value * 100)}
+      onChange={(e) => onChange(Number(e.target.value) / 100)}
+      className="w-full accent-indigo-500"
+    />
+    <span className="w-10 shrink-0 text-right font-mono text-xs text-zinc-400">
+      {Math.round(value * 100)}%
+    </span>
+  </label>
+);
 import { useEffect, useState, type MutableRefObject, type ReactNode } from "react";
 import type { Lang, Strings } from "../i18n";
 import {
@@ -16,6 +42,8 @@ export type Settings = {
   deviceMode: DeviceMode;
   shell: ShellTheme;
   vibration: boolean;
+  /** Screen size multiplier, 0.6 – 1. */
+  screenScale: number;
 };
 
 type Props = {
@@ -152,6 +180,14 @@ export function SettingsSheet({
                 { id: "pc", label: t.pc, icon: <Monitor className="h-4 w-4" /> },
                 { id: "mobile", label: t.mobile, icon: <Smartphone className="h-4 w-4" /> },
               ]}
+            />
+          </Section>
+
+          <Section icon={<Maximize className="h-3.5 w-3.5" />} title={t.screenSize}>
+            <ScreenSizeSlider
+              label={t.screenSizeLabel}
+              value={settings.screenScale}
+              onChange={(screenScale) => setSettings({ ...settings, screenScale })}
             />
           </Section>
 

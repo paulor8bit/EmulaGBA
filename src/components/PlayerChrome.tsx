@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Strings } from "../i18n";
+import { ScreenSizeSlider } from "./SettingsSheet";
 import { GBA_BUTTONS, type KeyBindings, prettyKey } from "../lib/keys";
 
 type Actions = {
@@ -21,6 +22,7 @@ type Actions = {
 
 type DesktopProps = Actions & {
   t: Strings;
+  screenScale: number;
   title: string;
   busy: boolean;
   loading: boolean;
@@ -63,6 +65,7 @@ export function DesktopPlayer({
   loading,
   bindings,
   attachScreen,
+  screenScale,
   onSave,
   onLoad,
   onQuit,
@@ -98,7 +101,10 @@ export function DesktopPlayer({
         <div
           id="game-frame"
           className="relative mx-auto overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ring-1 ring-black"
-          style={{ aspectRatio: "3 / 2", width: "min(100%, calc((100dvh - 230px) * 1.5))" }}
+          style={{
+            aspectRatio: "3 / 2",
+            width: `calc(${screenScale} * min(100%, calc((100dvh - 230px) * 1.5)))`,
+          }}
         >
           <div ref={attachScreen} className="absolute inset-0" />
           {loading && (
@@ -129,6 +135,8 @@ type MenuProps = Actions & {
   title: string;
   busy: boolean;
   onResume: () => void;
+  screenScale: number;
+  onScreenScale: (v: number) => void;
 };
 
 export function MobileMenu({
@@ -141,6 +149,8 @@ export function MobileMenu({
   onQuit,
   onSettings,
   onFullscreen,
+  screenScale,
+  onScreenScale,
 }: MenuProps) {
   const item =
     "flex flex-col items-center justify-center gap-2 rounded-2xl bg-white/5 py-4 text-sm font-medium text-zinc-200 active:bg-white/15 disabled:opacity-40";
@@ -165,6 +175,9 @@ export function MobileMenu({
           <Play className="h-5 w-5 fill-current" />
           {t.resume}
         </button>
+        <div className="mb-3">
+          <ScreenSizeSlider label={t.screenSizeLabel} value={screenScale} onChange={onScreenScale} />
+        </div>
         <div className="grid grid-cols-3 gap-2">
           <button type="button" className={item} onClick={onSave} disabled={busy}>
             <Upload className="h-5 w-5" />

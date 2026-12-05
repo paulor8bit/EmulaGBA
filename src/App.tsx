@@ -21,7 +21,12 @@ type Session =
 type SaveKind = "state" | "srm";
 
 const loadSettings = (): Settings => {
-  const defaults: Settings = { deviceMode: "auto", shell: "classic", vibration: true };
+  const defaults: Settings = {
+    deviceMode: "auto",
+    shell: "purple",
+    vibration: true,
+    screenScale: 1,
+  };
   try {
     const raw = localStorage.getItem("gba_settings");
     if (raw) return { ...defaults, ...JSON.parse(raw) };
@@ -360,6 +365,7 @@ export default function App() {
                 loading={loadingGame}
                 bindings={bindings}
                 attachScreen={emu.attachScreen}
+                screenScale={settings.screenScale}
                 {...actions}
               />
             ) : (
@@ -392,11 +398,20 @@ export default function App() {
           press={emu.press}
           onMenu={openMenu}
           menuLabel={t.menu}
+          screenScale={settings.screenScale}
         />
       )}
 
       {session && menuOpen && (
-        <MobileMenu t={t} title={title} busy={busy} onResume={closeMenu} {...actions} />
+        <MobileMenu
+          t={t}
+          title={title}
+          busy={busy}
+          onResume={closeMenu}
+          screenScale={settings.screenScale}
+          onScreenScale={(screenScale) => setSettings({ ...settings, screenScale })}
+          {...actions}
+        />
       )}
 
       {settingsOpen && (
