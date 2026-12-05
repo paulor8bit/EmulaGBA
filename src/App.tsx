@@ -27,6 +27,7 @@ const loadSettings = (): Settings => {
     shell: "purple",
     vibration: true,
     screenScale: 1,
+    quickButtons: true,
   };
   try {
     const raw = localStorage.getItem("gba_settings");
@@ -366,6 +367,8 @@ export default function App() {
     onQuit: handleQuit,
     onSettings: openSettings,
     onFullscreen: handleFullscreen,
+    onFastForward: emu.toggleFastForward,
+    fastForward: emu.fastForward,
   };
 
   return (
@@ -441,6 +444,13 @@ export default function App() {
           onMenu={openMenu}
           menuLabel={t.menu}
           screenScale={settings.screenScale}
+          quickButtons={settings.quickButtons}
+          busy={busy}
+          labels={{ save: t.saveState, load: t.loadState, fastForward: t.fastForward }}
+          fastForward={emu.fastForward}
+          onQuickSave={handleSave}
+          onQuickLoad={handleLoad}
+          onFastForward={emu.toggleFastForward}
         />
       )}
 

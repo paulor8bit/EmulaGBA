@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Download,
+  FastForward,
   Maximize2,
   Play,
   Settings,
@@ -19,6 +20,8 @@ type Actions = {
   onQuit: () => void;
   onSettings: () => void;
   onFullscreen: () => void;
+  onFastForward: () => void;
+  fastForward: boolean;
 };
 
 type DesktopProps = Actions & {
@@ -74,6 +77,8 @@ export function DesktopPlayer({
   onQuit,
   onSettings,
   onFullscreen,
+  onFastForward,
+  fastForward,
 }: DesktopProps) {
   return (
     <div className="pop-in flex flex-col items-center gap-5">
@@ -94,6 +99,13 @@ export function DesktopPlayer({
           accent
           icon={<Upload className="h-4 w-4" />}
           label={t.saveState}
+        />
+        <ToolButton
+          onClick={onFastForward}
+          disabled={loading}
+          accent={fastForward}
+          icon={<FastForward className="h-4 w-4" />}
+          label={fastForward ? t.fastForwardOn : t.fastForward}
         />
         <ToolButton onClick={onFullscreen} icon={<Maximize2 className="h-4 w-4" />} label={t.fullscreen} />
         <ToolButton onClick={onSettings} icon={<Settings className="h-4 w-4" />} label={t.settings} />

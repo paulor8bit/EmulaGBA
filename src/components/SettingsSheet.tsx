@@ -45,6 +45,8 @@ export type Settings = {
   vibration: boolean;
   /** Screen size multiplier, 0.6 – 1. */
   screenScale: number;
+  /** Save / Load / Fast-forward bar on the handheld. */
+  quickButtons: boolean;
 };
 
 type Props = {
@@ -231,6 +233,20 @@ export function SettingsSheet({
                   setSettings({ ...settings, vibration: e.target.checked })
                 }
                 className="h-5 w-5 accent-indigo-500"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-4 rounded-xl bg-white/5 px-4 py-3 text-sm">
+              <span>
+                {t.quickButtons}
+                <span className="block text-xs text-zinc-500">{t.quickButtonsHint}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.quickButtons}
+                onChange={(e) =>
+                  setSettings({ ...settings, quickButtons: e.target.checked })
+                }
+                className="h-5 w-5 shrink-0 accent-indigo-500"
               />
             </label>
           </Section>

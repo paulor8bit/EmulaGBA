@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react";
+import { FastForward, FolderDown, Menu, Save } from "lucide-react";
 import React, { useCallback, useRef, useState } from "react";
 import type { PadButton } from "../lib/keys";
 import { buttonLabel, type SystemDef } from "../lib/systems";
@@ -314,6 +314,13 @@ type Props = {
   menuLabel: string;
   screenScale: number;
   system: SystemDef;
+  quickButtons: boolean;
+  busy: boolean;
+  labels: { save: string; load: string; fastForward: string };
+  fastForward: boolean;
+  onQuickSave: () => void;
+  onQuickLoad: () => void;
+  onFastForward: () => void;
 };
 
 export function Handheld({
@@ -328,11 +335,18 @@ export function Handheld({
   menuLabel,
   screenScale,
   system,
+  quickButtons,
+  busy,
+  labels,
+  fastForward,
+  onQuickSave,
+  onQuickLoad,
+  onFastForward,
 }: Props) {
   const haptic = useHaptics(vibration);
   return (
     <div
-      className={`handheld shell-${theme}`}
+      className={`handheld shell-${theme} ${quickButtons ? "has-quick" : ""}`}
       style={
         {
           "--screen-scale": screenScale,
@@ -421,6 +435,48 @@ export function Handheld({
           ))}
         </div>
       </div>
+
+      {quickButtons && (
+        <div className="hh-quick">
+          <button
+            type="button"
+            className="quick-btn"
+            disabled={busy || loading}
+            onClick={() => {
+              haptic();
+              onQuickSave();
+            }}
+          >
+            <Save className="h-3.5 w-3.5" />
+            {labels.save}
+          </button>
+          <button
+            type="button"
+            className="quick-btn"
+            disabled={busy || loading}
+            onClick={() => {
+              haptic();
+              onQuickLoad();
+            }}
+          >
+            <FolderDown className="h-3.5 w-3.5" />
+            {labels.load}
+          </button>
+          <button
+            type="button"
+            className={`quick-btn ${fastForward ? "active" : ""}`}
+            disabled={loading}
+            aria-pressed={fastForward}
+            onClick={() => {
+              haptic();
+              onFastForward();
+            }}
+          >
+            <FastForward className="h-3.5 w-3.5" />
+            {fastForward ? "3x" : labels.fastForward}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

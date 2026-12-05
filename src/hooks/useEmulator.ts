@@ -24,6 +24,9 @@ const RETROARCH_CONFIG = {
   input_menu_toggle: "nul",
   input_toggle_fullscreen: "nul",
   savestate_auto_load: false,
+  // Fast-forward speed cap (3x) and no on-screen ">>" message.
+  fastforward_ratio: 3,
+  notification_show_fast_forward: false,
 };
 
 const withTimeout = <T,>(promise: Promise<T>, ms: number) =>
@@ -44,6 +47,8 @@ const nextFrame = () =>
  */
 export function useEmulator(bindings: KeyBindings) {
   const [status, setStatus] = useState<EmulatorStatus>("idle");
+  const [fastForward, setFastForward] = useState(false);
+  const fastForwardRef = useRef(false);
   const nostalgistRef = useRef<Nostalgist | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
@@ -153,6 +158,8 @@ export function useEmulator(bindings: KeyBindings) {
     nostalgistRef.current = null;
     canvasRef.current = null;
     pausedRef.current = false;
+    fastForwardRef.current = false;
+    setFastForward(false);
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -228,6 +235,19 @@ export function useEmulator(bindings: KeyBindings) {
     setStatus("running");
   }, []);
 
+  /** Turns fast-forward on or off. */
+  const toggleFastForward = useCallback(() => {
+    const n = nostalgistRef.current;
+    if (!n || pausedRef.current) return;
+    try {
+      n.sendCommand("FAST_FORWARD");
+    } catch {
+      return;
+    }
+    fastForwardRef.current = !fastForwardRef.current;
+    setFastForward(fastForwardRef.current);
+  }, []);
+
   const saveState = useCallback(async () => {
     const n = nostalgistRef.current;
     if (!n) throw new Error("not running");
@@ -264,6 +284,8 @@ export function useEmulator(bindings: KeyBindings) {
     saveState,
     loadState,
     saveSRAM,
+    fastForward,
+    toggleFastForward,
     keyCaptureRef,
   };
 }

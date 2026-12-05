@@ -180,16 +180,58 @@ body {
   --screen-scale: 1;
   grid-template-columns: minmax(0, 1fr);
   /* Screen and controls stay together; spare height goes around them. */
-  grid-template-rows: minmax(0, 2fr) auto auto auto auto minmax(0, 3fr);
+  grid-template-rows: minmax(0, 2fr) auto auto auto auto auto minmax(0, 3fr);
   grid-template-areas:
     "."
     "screen"
     "brand"
     "controls"
     "sys"
+    "quick"
     ".";
   /* Height left for the controls under the screen (portrait). */
   --ctrl-h: calc(100dvh - 100vw * var(--screen-scale) / var(--screen-aspect) - 150px);
+}
+.handheld.has-quick {
+  --ctrl-h: calc(100dvh - 100vw * var(--screen-scale) / var(--screen-aspect) - 190px);
+}
+
+/* Save / Load / Fast-forward bar at the bottom of the console. */
+.hh-quick {
+  grid-area: quick;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 10px 4px;
+}
+.quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bezel-text, rgba(255, 255, 255, 0.85));
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 0 var(--shell-hi, rgba(255, 255, 255, 0.15));
+  transition: transform 0.08s, background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.quick-btn:active {
+  transform: translateY(1px);
+  background: rgba(0, 0, 0, 0.45);
+}
+.quick-btn:disabled {
+  opacity: 0.4;
+}
+.quick-btn.active {
+  color: #1a1030;
+  background: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.55);
 }
 
 /*
@@ -299,6 +341,15 @@ body {
   .hh-brand { display: none; }
   .hh-controls, .hh-right { display: contents; }
   .hh-sys { grid-area: sys; }
+  .hh-quick {
+    grid-area: sys2;
+    align-self: end;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 6px 6px 0;
+  }
+  .quick-btn { padding: 6px 10px; font-size: 10px; }
   .hh-lr { display: contents; }
   .hh-l { grid-area: l; }
   .hh-r { grid-area: r; }
@@ -651,4 +702,12 @@ body {
 @media (orientation: landscape) {
   .face-diamond { width: min(17vw, 150px); }
   .face-abc { width: min(19vw, 160px); height: min(12vw, 100px); }
+}
+
+/* Smaller speaker grille so it clears the quick bar. */
+.has-quick .speaker span { height: 26px; }
+.quick-btn svg { flex-shrink: 0; }
+@media (max-width: 360px) and (orientation: portrait) {
+  .hh-quick { gap: 6px; }
+  .quick-btn { padding: 7px 10px; font-size: 10px; gap: 4px; }
 }

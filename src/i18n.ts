@@ -94,6 +94,10 @@ const pt = {
   savesInDropbox: "Os saves deste jogo vão para o Dropbox.",
   savesLocal: "Dropbox não conectado: os saves ficam neste navegador.",
   rotateHint: "Gire o celular para jogar na horizontal.",
+  quickButtons: "Botões rápidos",
+  quickButtonsHint: "Salvar, Carregar e Acelerar embaixo dos controles.",
+  fastForward: "Acelerar",
+  fastForwardOn: "Acelerando (3x)",
 };
 
 export type Strings = typeof pt;
@@ -194,6 +198,10 @@ const en: Strings = {
   savesInDropbox: "This game's saves go to Dropbox.",
   savesLocal: "Dropbox not connected: saves are kept in this browser.",
   rotateHint: "Rotate your phone to play in landscape.",
+  quickButtons: "Quick buttons",
+  quickButtonsHint: "Save, Load and Fast-forward below the controls.",
+  fastForward: "Fast-forward",
+  fastForwardOn: "Fast-forward (3x)",
 };
 
 export const translations = { pt, en };
