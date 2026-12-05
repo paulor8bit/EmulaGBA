@@ -1,5 +1,7 @@
 import {
+  ChevronDown,
   Cloud,
+  HelpCircle,
   FolderOpen,
   Gamepad2,
   History,
@@ -66,6 +68,64 @@ const Cover = ({ name }: { name: string }) => {
     </div>
   );
 };
+
+const DropboxHelp = ({ t, open }: { t: Strings; open: boolean }) => (
+  <details open={open} className="glass group rounded-2xl text-sm text-zinc-300">
+    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold text-white [&::-webkit-details-marker]:hidden">
+      <HelpCircle className="h-4 w-4 text-indigo-300" />
+      {t.helpTitle}
+      <ChevronDown className="ml-auto h-4 w-4 text-zinc-500 transition group-open:rotate-180" />
+    </summary>
+    <div className="space-y-4 px-4 pb-4">
+      <ol className="space-y-2">
+        {t.helpSteps.map((step, i) => (
+          <li key={i} className="flex gap-3">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/25 text-[11px] font-bold text-indigo-200">
+              {i + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="rounded-xl bg-black/30 px-3 py-2.5 font-mono text-xs leading-relaxed text-zinc-400">
+        Dropbox/
+        <br />
+        └ {t.helpAppsFolder}/
+        <br />
+        &nbsp;&nbsp;└ {t.helpAppFolder}/
+        <br />
+        &nbsp;&nbsp;&nbsp;&nbsp;├ Pokemon Sapphire.gba
+        <br />
+        &nbsp;&nbsp;&nbsp;&nbsp;├ Pokemon Sapphire.srm
+        <br />
+        &nbsp;&nbsp;&nbsp;&nbsp;└ SNES/Super Jogo.sfc
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+          {t.helpFormats}
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {SYSTEMS.filter((sys) => !sys.localOnly).map((sys) => (
+            <span
+              key={sys.id}
+              className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2 py-1 text-xs"
+            >
+              <span
+                className="rounded px-1 text-[10px] font-bold text-white"
+                style={{ background: sys.color }}
+              >
+                {sys.short}
+              </span>
+              {sys.extensions.map((e) => `.${e}`).join(" ")}
+            </span>
+          ))}
+        </div>
+      </div>
+      <p className="text-zinc-400">{t.helpSaves}</p>
+      <p className="text-zinc-400">{t.helpPs1}</p>
+    </div>
+  </details>
+);
 
 type Props = {
   t: Strings;
@@ -322,6 +382,8 @@ export function Library({
           ))}
         </div>
       )}
+
+      {!loadingFiles && <DropboxHelp t={t} open={roms.length === 0} />}
     </div>
   );
 }

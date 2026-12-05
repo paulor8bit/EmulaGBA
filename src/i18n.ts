@@ -14,7 +14,7 @@ const pt = {
   disconnect: "Desconectar",
   loadingFiles: "Carregando sua biblioteca…",
   noFiles:
-    "Nenhuma ROM encontrada (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). Coloque suas ROMs em Aplicativos/<seu app> no Dropbox.",
+    "Nenhuma ROM encontrada (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). Veja abaixo como adicionar.",
   noResults: "Nenhum jogo encontrado.",
   hasSave: "Save",
   lastPlayed: "Jogado recentemente",
@@ -94,6 +94,19 @@ const pt = {
   savesInDropbox: "Os saves deste jogo vão para o Dropbox.",
   savesLocal: "Dropbox não conectado: os saves ficam neste navegador.",
   rotateHint: "Gire o celular para jogar na horizontal.",
+  helpTitle: "Como adicionar jogos",
+  helpSteps: [
+    "Abra o Dropbox (app ou dropbox.com) e entre na pasta Aplicativos. Lá tem a pasta deste app, criada quando você conectou.",
+    "Coloque as ROMs dentro dela. Subpastas também valem, por exemplo GBA/ e SNES/.",
+    "Volte aqui e toque em Atualizar (o botão de setas girando).",
+  ],
+  helpFormats: "Formatos por console",
+  helpAppsFolder: "Aplicativos",
+  helpAppFolder: "(pasta do app)",
+  helpSaves:
+    "Os saves (.srm do jogo e .state do botão Salvar) ficam ao lado de cada ROM, então o mesmo save abre no PC e no celular.",
+  helpPs1:
+    "PlayStation não entra pelo Dropbox (os jogos são grandes demais): use o botão de pasta para abrir do aparelho. Os saves vão para saves/PS1 no Dropbox.",
   quickButtons: "Botões rápidos",
   quickButtonsHint: "Salvar, Carregar e Acelerar ao lado do Menu, em cima da tela.",
   fastForward: "Acelerar",
@@ -118,7 +131,7 @@ const en: Strings = {
   disconnect: "Disconnect",
   loadingFiles: "Loading your library…",
   noFiles:
-    "No ROMs found (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). Put your ROMs in Apps/<your app> on Dropbox.",
+    "No ROMs found (.gba, .gb, .gbc, .nes, .sfc, .smc, .md, .gen, .bin). See below how to add them.",
   noResults: "No games found.",
   hasSave: "Save",
   lastPlayed: "Recently played",
@@ -198,6 +211,19 @@ const en: Strings = {
   savesInDropbox: "This game's saves go to Dropbox.",
   savesLocal: "Dropbox not connected: saves are kept in this browser.",
   rotateHint: "Rotate your phone to play in landscape.",
+  helpTitle: "How to add games",
+  helpSteps: [
+    "Open Dropbox (app or dropbox.com) and go to the Apps folder. This app's folder is there, created when you connected.",
+    "Put your ROMs inside it. Subfolders work too, e.g. GBA/ and SNES/.",
+    "Come back and tap Refresh (the spinning arrows button).",
+  ],
+  helpFormats: "Formats per console",
+  helpAppsFolder: "Apps",
+  helpAppFolder: "(app folder)",
+  helpSaves:
+    "Saves (.srm in-game and .state from the Save button) are stored next to each ROM, so the same save opens on PC and phone.",
+  helpPs1:
+    "PlayStation isn't loaded from Dropbox (games are too big): use the folder button to open it from your device. Saves go to saves/PS1 on Dropbox.",
   quickButtons: "Quick buttons",
   quickButtonsHint: "Save, Load and Fast-forward next to Menu, above the screen.",
   fastForward: "Fast-forward",
