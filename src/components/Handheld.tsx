@@ -346,7 +346,7 @@ export function Handheld({
   const haptic = useHaptics(vibration);
   return (
     <div
-      className={`handheld shell-${theme} ${quickButtons ? "has-quick" : ""}`}
+      className={`handheld shell-${theme}`}
       style={
         {
           "--screen-scale": screenScale,
@@ -360,6 +360,51 @@ export function Handheld({
             <span className={`led ${running ? "on" : ""}`} />
             <span>POWER</span>
             <span className="flex-1 h-px bg-[var(--bezel-text)]/30" />
+            {quickButtons && (
+              <>
+                <button
+                  type="button"
+                  className="bezel-btn"
+                  disabled={busy || loading}
+                  aria-label={labels.save}
+                  title={labels.save}
+                  onClick={() => {
+                    haptic();
+                    onQuickSave();
+                  }}
+                >
+                  <Save className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className="bezel-btn"
+                  disabled={busy || loading}
+                  aria-label={labels.load}
+                  title={labels.load}
+                  onClick={() => {
+                    haptic();
+                    onQuickLoad();
+                  }}
+                >
+                  <FolderDown className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  className={`bezel-btn ${fastForward ? "active" : ""}`}
+                  disabled={loading}
+                  aria-label={labels.fastForward}
+                  aria-pressed={fastForward}
+                  title={labels.fastForward}
+                  onClick={() => {
+                    haptic();
+                    onFastForward();
+                  }}
+                >
+                  <FastForward className="h-3.5 w-3.5" />
+                  {fastForward && <span>3x</span>}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={onMenu}
@@ -436,47 +481,6 @@ export function Handheld({
         </div>
       </div>
 
-      {quickButtons && (
-        <div className="hh-quick">
-          <button
-            type="button"
-            className="quick-btn"
-            disabled={busy || loading}
-            onClick={() => {
-              haptic();
-              onQuickSave();
-            }}
-          >
-            <Save className="h-3.5 w-3.5" />
-            {labels.save}
-          </button>
-          <button
-            type="button"
-            className="quick-btn"
-            disabled={busy || loading}
-            onClick={() => {
-              haptic();
-              onQuickLoad();
-            }}
-          >
-            <FolderDown className="h-3.5 w-3.5" />
-            {labels.load}
-          </button>
-          <button
-            type="button"
-            className={`quick-btn ${fastForward ? "active" : ""}`}
-            disabled={loading}
-            aria-pressed={fastForward}
-            onClick={() => {
-              haptic();
-              onFastForward();
-            }}
-          >
-            <FastForward className="h-3.5 w-3.5" />
-            {fastForward ? "3x" : labels.fastForward}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

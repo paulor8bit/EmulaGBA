@@ -95,7 +95,7 @@ const pt = {
   savesLocal: "Dropbox não conectado: os saves ficam neste navegador.",
   rotateHint: "Gire o celular para jogar na horizontal.",
   quickButtons: "Botões rápidos",
-  quickButtonsHint: "Salvar, Carregar e Acelerar embaixo dos controles.",
+  quickButtonsHint: "Salvar, Carregar e Acelerar ao lado do Menu, em cima da tela.",
   fastForward: "Acelerar",
   fastForwardOn: "Acelerando (3x)",
 };
@@ -199,7 +199,7 @@ const en: Strings = {
   savesLocal: "Dropbox not connected: saves are kept in this browser.",
   rotateHint: "Rotate your phone to play in landscape.",
   quickButtons: "Quick buttons",
-  quickButtonsHint: "Save, Load and Fast-forward below the controls.",
+  quickButtonsHint: "Save, Load and Fast-forward next to Menu, above the screen.",
   fastForward: "Fast-forward",
   fastForwardOn: "Fast-forward (3x)",
 };
