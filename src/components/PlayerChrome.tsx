@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import type { Strings } from "../i18n";
 import { ScreenSizeSlider } from "./SettingsSheet";
 import { type KeyBindings, prettyKey } from "../lib/keys";
-import type { SystemDef } from "../lib/systems";
+import { type SystemDef, type SystemId, systemById } from "../lib/systems";
 
 type Actions = {
   onSave: () => void;
@@ -236,6 +236,72 @@ export function MobileMenu({
             <ArrowLeft className="h-5 w-5" />
             {t.stop}
           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Asks which console a lone .bin belongs to. */
+export function BinChoiceDialog({
+  t,
+  fileName,
+  guess,
+  onChoose,
+  onCancel,
+}: {
+  t: Strings;
+  fileName: string;
+  guess: SystemId | null;
+  onChoose: (id: SystemId) => void;
+  onCancel: () => void;
+}) {
+  const options: SystemId[] = guess === "megadrive" ? ["megadrive", "ps1"] : ["ps1", "megadrive"];
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
+      onPointerDown={(e) => e.target === e.currentTarget && onCancel()}
+    >
+      <div className="slide-up w-full max-w-sm rounded-3xl border border-white/10 bg-zinc-950/95 p-5 text-white shadow-2xl">
+        <div className="mb-1 flex items-start justify-between gap-3">
+          <h2 className="font-display text-lg font-semibold">{t.binQuestion}</h2>
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label={t.cancel}
+            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mb-4 truncate text-sm text-zinc-500">{fileName}</p>
+        <div className="grid gap-2">
+          {options.map((id) => {
+            const sys = systemById(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onChoose(id)}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition active:scale-[0.99] ${
+                  guess === id
+                    ? "border-indigo-400/60 bg-indigo-500/15"
+                    : "border-white/10 bg-white/5 hover:bg-white/10"
+                }`}
+              >
+                <span
+                  className="rounded-md px-1.5 py-0.5 text-[11px] font-bold"
+                  style={{ background: sys.color }}
+                >
+                  {sys.short}
+                </span>
+                <span className="flex-1 font-medium">{sys.name}</span>
+                {guess === id && (
+                  <span className="text-xs font-semibold text-indigo-300">{t.likely}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

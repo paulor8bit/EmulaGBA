@@ -2,7 +2,7 @@ import { Gamepad2, Settings as SettingsIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Handheld } from "./components/Handheld";
 import { cleanTitle, Library } from "./components/Library";
-import { DesktopPlayer, MobileMenu } from "./components/PlayerChrome";
+import { BinChoiceDialog, DesktopPlayer, MobileMenu } from "./components/PlayerChrome";
 import {
   type Settings,
   SettingsSheet,
@@ -13,11 +13,29 @@ import { detectLang, type Lang, translations } from "./i18n";
 import * as dropbox from "./lib/dropbox";
 import { type KeyBindings, loadBindings, loadKeyboardLayout, saveBindings } from "./lib/keys";
 import { localGet, localSet } from "./lib/localStore";
-import { resolvePickedFiles, stripExtension, systemForFile } from "./lib/systems";
+import {
+  type SystemDef,
+  type SystemId,
+  guessBinSystem,
+  resolvePickedFiles,
+  stripExtension,
+  systemById,
+  systemForFile,
+} from "./lib/systems";
 
 type Session =
   | { source: "dropbox"; romName: string; romPath: string; basePath: string }
-  | { source: "local"; romName: string; files: File[]; cloudBase: string };
+  | {
+      source: "local";
+      romName: string;
+      files: File[];
+      cloudBase: string;
+      /** Console picked by the player (a .bin can be Mega Drive or PlayStation). */
+      systemId?: SystemId;
+    };
+
+const sessionSystem = (s: Session): SystemDef | null =>
+  s.source === "local" && s.systemId ? systemById(s.systemId) : systemForFile(s.romName);
 
 type SaveKind = "state" | "srm";
 
@@ -226,7 +244,7 @@ export default function App() {
     s: Session,
     getRom: () => Promise<Blob | File | File[]>,
   ) => {
-    const system = systemForFile(s.romName);
+    const system = sessionSystem(s);
     if (!system) {
       show(t.selectGba, "error");
       return;
@@ -264,7 +282,26 @@ export default function App() {
       () => dropbox.download(file.path_lower),
     );
 
-  const playLocal = (picked: File[]) => {
+  type PickedGame = NonNullable<ReturnType<typeof resolvePickedFiles>>;
+  const [binChoice, setBinChoice] = useState<{ game: PickedGame; guess: SystemId | null } | null>(
+    null,
+  );
+
+  const launchLocal = (game: PickedGame, system: SystemDef) => {
+    const base = stripExtension(game.main.name).replace(/[\\/:*?"<>|]/g, "_");
+    return startSession(
+      {
+        source: "local",
+        romName: game.main.name,
+        files: game.files,
+        cloudBase: `/saves/${system.short}/${base}`,
+        systemId: system.id,
+      },
+      async () => (game.files.length > 1 ? game.files : game.main),
+    );
+  };
+
+  const playLocal = async (picked: File[]) => {
     const game = resolvePickedFiles(picked);
     if (!game || !game.system) {
       show(t.selectGba, "error");
@@ -274,16 +311,11 @@ export default function App() {
       show(t.cueMissingBin, "error");
       return;
     }
-    const base = stripExtension(game.main.name).replace(/[\\/:*?"<>|]/g, "_");
-    return startSession(
-      {
-        source: "local",
-        romName: game.main.name,
-        files: game.files,
-        cloudBase: `/saves/${game.system.short}/${base}`,
-      },
-      async () => (game.files.length > 1 ? game.files : game.main),
-    );
+    if (game.ambiguous) {
+      setBinChoice({ game, guess: await guessBinSystem(game.main) });
+      return;
+    }
+    return launchLocal(game, game.system);
   };
 
   const closeMenu = () => {
@@ -386,7 +418,7 @@ export default function App() {
 
   const loadingGame = Boolean(session) && (emu.status === "idle" || emu.status === "loading");
   const title = useMemo(() => (session ? cleanTitle(session.romName) : ""), [session]);
-  const system = session ? systemForFile(session.romName) : null;
+  const system = session ? sessionSystem(session) : null;
 
   const actions = {
     onSave: handleSave,
@@ -515,6 +547,20 @@ export default function App() {
           setBindings={setBindings}
           keyCaptureRef={emu.keyCaptureRef}
           onClose={closeSettings}
+        />
+      )}
+
+      {binChoice && (
+        <BinChoiceDialog
+          t={t}
+          fileName={binChoice.game.main.name}
+          guess={binChoice.guess}
+          onCancel={() => setBinChoice(null)}
+          onChoose={(id) => {
+            const { game } = binChoice;
+            setBinChoice(null);
+            launchLocal(game, systemById(id));
+          }}
         />
       )}
 

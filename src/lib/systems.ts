@@ -156,9 +156,38 @@ export const systemForCloudFile = (name: string): SystemDef | null => {
  * Works out which game a set of picked files is. A .cue comes first, followed
  * by its tracks (the emulator opens the first file). Returns null when empty.
  */
+export const systemById = (id: SystemId) => SYSTEMS.find((s) => s.id === id)!;
+
+/**
+ * Best guess for a lone .bin: Mega Drive cartridges have "SEGA" in their
+ * header at 0x100; PlayStation CD images start with a CD sector sync mark
+ * (raw 2352-byte sectors) or carry an ISO 9660 volume descriptor.
+ */
+export const guessBinSystem = async (file: File): Promise<SystemId | null> => {
+  try {
+    const head = new Uint8Array(await file.slice(0, 0x9400).arrayBuffer());
+    const text = (from: number, len: number) =>
+      String.fromCharCode(...head.subarray(from, from + len));
+    const sync =
+      head[0] === 0 && head[11] === 0 && head.subarray(1, 11).every((b) => b === 0xff);
+    if (sync || text(0x8001, 5) === "CD001" || text(0x9319, 5) === "CD001") return "ps1";
+    if (text(0x100, 16).includes("SEGA")) return "megadrive";
+  } catch {
+    /* unreadable: no guess */
+  }
+  return null;
+};
+
 export const resolvePickedFiles = (
   files: File[],
-): { main: File; files: File[]; system: SystemDef | null; missingTracks: boolean } | null => {
+): {
+  main: File;
+  files: File[];
+  system: SystemDef | null;
+  missingTracks: boolean;
+  /** A lone .bin: could be Mega Drive or PlayStation, ask the player. */
+  ambiguous: boolean;
+} | null => {
   if (files.length === 0) return null;
   const cue = files.find((f) => extOf(f.name) === "cue");
   if (cue) {
@@ -168,10 +197,17 @@ export const resolvePickedFiles = (
       files: [cue, ...rest],
       system: SYSTEMS.find((s) => s.id === "ps1")!,
       missingTracks: !rest.some((f) => ["bin", "img"].includes(extOf(f.name))),
+      ambiguous: false,
     };
   }
   const main = files.find((f) => systemForFile(f.name)) ?? files[0];
-  return { main, files: [main], system: systemForFile(main.name), missingTracks: false };
+  return {
+    main,
+    files: [main],
+    system: systemForFile(main.name),
+    missingTracks: false,
+    ambiguous: extOf(main.name) === "bin",
+  };
 };
 
 export const stripExtension = (name: string) => name.replace(/\.[^./]+$/, "");

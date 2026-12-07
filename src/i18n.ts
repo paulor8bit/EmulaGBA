@@ -83,7 +83,7 @@ const pt = {
   gamepadHint: "Controles USB/Bluetooth também funcionam.",
   mdHint: "Mega Drive: os botões A, B e C usam as teclas de Y, B e A. PlayStation: △ ○ ✕ □ usam X, A, B e Y.",
   ps1Hint:
-    "PlayStation: escolha o .chd ou .pbp, ou o .cue junto com todos os .bin do jogo. A ROM fica no aparelho; só os saves vão para o Dropbox.",
+    "PlayStation: escolha o .chd, .pbp ou .bin (o site pergunta se é PS1 ou Mega Drive), ou o .cue junto com todos os .bin do jogo. A ROM fica no aparelho; só os saves vão para o Dropbox.",
   ps1Bios: "BIOS do PlayStation (opcional)",
   ps1BiosHint:
     "O emulador já tem uma BIOS própria. Alguns jogos só funcionam com a original (ex.: scph5501.bin). Ela fica salva só neste navegador.",
@@ -107,6 +107,9 @@ const pt = {
     "Os saves (.srm do jogo e .state do botão Salvar) ficam ao lado de cada ROM, então o mesmo save abre no PC e no celular.",
   helpPs1:
     "PlayStation não entra pelo Dropbox (os jogos são grandes demais): use o botão de pasta para abrir do aparelho. Os saves vão para saves/PS1 no Dropbox.",
+  binQuestion: "Este .bin é de qual console?",
+  likely: "provável",
+  cancel: "Cancelar",
   favorites: "Favoritos",
   favorite: "Favoritar",
   rewind: "Voltar 15s",
@@ -208,7 +211,7 @@ const en: Strings = {
   gamepadHint: "USB/Bluetooth gamepads work too.",
   mdHint: "Mega Drive: buttons A, B and C use the Y, B and A keys. PlayStation: △ ○ ✕ □ use X, A, B and Y.",
   ps1Hint:
-    "PlayStation: pick the .chd or .pbp, or the .cue together with all of the game's .bin files. The ROM stays on your device; only saves go to Dropbox.",
+    "PlayStation: pick the .chd, .pbp or .bin (you'll be asked whether it is PS1 or Mega Drive), or the .cue together with all of the game's .bin files. The ROM stays on your device; only saves go to Dropbox.",
   ps1Bios: "PlayStation BIOS (optional)",
   ps1BiosHint:
     "The emulator has a built-in BIOS. Some games only work with the original one (e.g. scph5501.bin). It is stored only in this browser.",
@@ -232,6 +235,9 @@ const en: Strings = {
     "Saves (.srm in-game and .state from the Save button) are stored next to each ROM, so the same save opens on PC and phone.",
   helpPs1:
     "PlayStation isn't loaded from Dropbox (games are too big): use the folder button to open it from your device. Saves go to saves/PS1 on Dropbox.",
+  binQuestion: "Which console is this .bin for?",
+  likely: "likely",
+  cancel: "Cancel",
   favorites: "Favorites",
   favorite: "Favorite",
   rewind: "Back 15s",
