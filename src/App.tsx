@@ -28,6 +28,7 @@ const loadSettings = (): Settings => {
     vibration: true,
     screenScale: 1,
     quickButtons: true,
+    rewind: true,
   };
   try {
     const raw = localStorage.getItem("gba_settings");
@@ -86,7 +87,23 @@ export default function App() {
     saveBindings(b);
   }, []);
 
-  const emu = useEmulator(bindings);
+  const emu = useEmulator(bindings, settings.rewind);
+  const [favorites, setFavorites] = useState<Set<string>>(() => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("gba_favorites") ?? "[]") as string[]);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggleFavorite = useCallback((path: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      localStorage.setItem("gba_favorites", JSON.stringify([...next]));
+      return next;
+    });
+  }, []);
   const { toasts, show } = useToasts();
 
   const [connected, setConnected] = useState(dropbox.isLoggedIn);
@@ -309,6 +326,16 @@ export default function App() {
     }
   };
 
+  const handleRewind = async () => {
+    try {
+      const seconds = await emu.rewind();
+      if (seconds === null) show(t.rewindNotYet, "info");
+      else show(t.rewound.replace("{s}", String(seconds)), "success");
+    } catch (err) {
+      reportError(err, t.stateLoadFailed);
+    }
+  };
+
   const handleQuit = async () => {
     if (!session) return;
     setBusy(true);
@@ -369,6 +396,8 @@ export default function App() {
     onFullscreen: handleFullscreen,
     onFastForward: emu.toggleFastForward,
     fastForward: emu.fastForward,
+    onRewind: settings.rewind ? handleRewind : undefined,
+    canRewind: emu.canRewind,
   };
 
   return (
@@ -420,6 +449,8 @@ export default function App() {
                 files={files}
                 loadingFiles={loadingFiles}
                 recent={recent}
+                favorites={favorites}
+                onToggleFavorite={toggleFavorite}
                 onConnect={handleConnect}
                 onDisconnect={handleDisconnect}
                 onRefresh={refreshFiles}
@@ -446,11 +477,18 @@ export default function App() {
           screenScale={settings.screenScale}
           quickButtons={settings.quickButtons}
           busy={busy}
-          labels={{ save: t.saveState, load: t.loadState, fastForward: t.fastForward }}
+          labels={{
+            save: t.saveState,
+            load: t.loadState,
+            fastForward: t.fastForward,
+            rewind: t.rewind,
+          }}
           fastForward={emu.fastForward}
           onQuickSave={handleSave}
           onQuickLoad={handleLoad}
           onFastForward={emu.toggleFastForward}
+          onRewind={settings.rewind ? handleRewind : undefined}
+          canRewind={emu.canRewind}
         />
       )}
 

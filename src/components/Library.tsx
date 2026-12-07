@@ -10,13 +10,16 @@ import {
   RefreshCw,
   Save,
   Search,
+  Star,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { coverFor } from "../lib/covers";
 import type { Strings } from "../i18n";
 import type { DropboxEntry } from "../lib/dropbox";
 import {
   ROM_ACCEPT,
   SYSTEMS,
+  type SystemDef,
   type SystemId,
   stripExtension,
   systemForCloudFile as systemForFile,
@@ -36,7 +39,24 @@ const hash = (s: string) => {
   return h >>> 0;
 };
 
-const Cover = ({ name }: { name: string }) => {
+/** Box art from libretro-thumbnails, or null while loading / not found. */
+const useBoxArt = (system: SystemDef | null, name: string) => {
+  const [url, setUrl] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setUrl(null);
+    setLoaded(false);
+    if (system) coverFor(system.id, name).then((u) => alive && setUrl(u));
+    return () => {
+      alive = false;
+    };
+  }, [system, name]);
+  return { url, loaded, onLoad: () => setLoaded(true), onError: () => setUrl(null) };
+};
+
+const Cover = ({ name, system }: { name: string; system: SystemDef | null }) => {
+  const art = useBoxArt(system, name);
   const title = cleanTitle(name);
   const h = hash(title);
   const hue = h % 360;
@@ -65,6 +85,28 @@ const Cover = ({ name }: { name: string }) => {
       <span className="absolute inset-0 flex items-center justify-center font-display text-4xl font-bold text-white/90 drop-shadow-lg">
         {initials || "?"}
       </span>
+      {art.url && (
+        <div
+          className={`absolute inset-0 bg-zinc-950 transition-opacity duration-300 ${
+            art.loaded ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <img
+            src={art.url}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl"
+          />
+          <img
+            src={art.url}
+            alt={title}
+            loading="lazy"
+            onLoad={art.onLoad}
+            onError={art.onError}
+            className="relative h-full w-full object-contain drop-shadow-xl"
+          />
+        </div>
+      )}
     </div>
   );
 };
@@ -134,6 +176,8 @@ type Props = {
   files: DropboxEntry[];
   loadingFiles: boolean;
   recent: Record<string, number>;
+  favorites: Set<string>;
+  onToggleFavorite: (path: string) => void;
   onConnect: () => void;
   onDisconnect: () => void;
   onRefresh: () => void;
@@ -148,6 +192,8 @@ export function Library({
   files,
   loadingFiles,
   recent,
+  favorites,
+  onToggleFavorite,
   onConnect,
   onDisconnect,
   onRefresh,
@@ -155,7 +201,7 @@ export function Library({
   onPlayLocal,
 }: Props) {
   const [query, setQuery] = useState("");
-  const [systemFilter, setSystemFilter] = useState<SystemId | "all">("all");
+  const [systemFilter, setSystemFilter] = useState<SystemId | "all" | "fav">("all");
   const fileInput = useRef<HTMLInputElement>(null);
 
   const { roms, withSave } = useMemo(() => {
@@ -168,6 +214,7 @@ export function Library({
       .filter((f) => systemForFile(f.name))
       .sort(
         (a, b) =>
+          Number(favorites.has(b.path_lower)) - Number(favorites.has(a.path_lower)) ||
           (recent[b.name] ?? 0) - (recent[a.name] ?? 0) ||
           cleanTitle(a.name).localeCompare(cleanTitle(b.name)),
       );
@@ -177,14 +224,17 @@ export function Library({
         .map((r) => r.id),
     );
     return { roms, withSave };
-  }, [files, recent]);
+  }, [files, recent, favorites]);
 
   const presentSystems = SYSTEMS.filter((sys) =>
     roms.some((r) => systemForFile(r.name)?.id === sys.id),
   );
   const filtered = roms.filter(
     (r) =>
-      (systemFilter === "all" || systemForFile(r.name)?.id === systemFilter) &&
+      (systemFilter === "all" ||
+        (systemFilter === "fav"
+          ? favorites.has(r.path_lower)
+          : systemForFile(r.name)?.id === systemFilter)) &&
       (!query || cleanTitle(r.name).toLowerCase().includes(query.toLowerCase())),
   );
 
@@ -297,9 +347,15 @@ export function Library({
         </div>
       </div>
 
-      {presentSystems.length > 1 && (
+      {(presentSystems.length > 1 || roms.some((r) => favorites.has(r.path_lower))) && (
         <div className="-mt-2 flex flex-wrap gap-2">
-          {[{ id: "all" as const, short: t.all, color: "#ffffff" }, ...presentSystems].map(
+          {[
+            { id: "all" as const, short: t.all },
+            ...(roms.some((r) => favorites.has(r.path_lower))
+              ? [{ id: "fav" as const, short: `★ ${t.favorites}` }]
+              : []),
+            ...(presentSystems.length > 1 ? presentSystems : []),
+          ].map(
             (sys) => (
               <button
                 key={sys.id}
@@ -334,14 +390,21 @@ export function Library({
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {filtered.map((file) => (
-            <button
+            <div
               key={file.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => onPlay(file)}
-              className="glass group relative rounded-2xl p-2 text-left transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-2xl hover:shadow-indigo-500/10"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onPlay(file);
+                }
+              }}
+              className="glass group relative cursor-pointer rounded-2xl p-2 text-left transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-2xl hover:shadow-indigo-500/10"
             >
               <div className="relative">
-                <Cover name={file.name} />
+                <Cover name={file.name} system={systemForFile(file.name)} />
                 <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40 opacity-0 transition group-hover:opacity-100">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-zinc-900 shadow-xl">
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
@@ -372,13 +435,31 @@ export function Library({
                   )}
                 </div>
               </div>
-              <div className="px-1.5 pb-1 pt-2.5">
+              <div className="pb-1 pl-1.5 pr-9 pt-2.5">
                 <p className="truncate text-sm font-semibold text-white">
                   {cleanTitle(file.name)}
                 </p>
                 <p className="truncate text-xs text-zinc-500">{file.name}</p>
               </div>
-            </button>
+              <button
+                type="button"
+                aria-label={t.favorite}
+                aria-pressed={favorites.has(file.path_lower)}
+                title={t.favorite}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleFavorite(file.path_lower);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="absolute bottom-3 right-2.5 rounded-full p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-amber-300"
+              >
+                <Star
+                  className={`h-4 w-4 ${
+                    favorites.has(file.path_lower) ? "fill-amber-300 text-amber-300" : ""
+                  }`}
+                />
+              </button>
+            </div>
           ))}
         </div>
       )}

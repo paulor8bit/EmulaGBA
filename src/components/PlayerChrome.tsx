@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Download,
   FastForward,
+  RotateCcw,
   Maximize2,
   Play,
   Settings,
@@ -22,6 +23,9 @@ type Actions = {
   onFullscreen: () => void;
   onFastForward: () => void;
   fastForward: boolean;
+  /** Undefined when rewind is turned off. */
+  onRewind?: () => void;
+  canRewind: boolean;
 };
 
 type DesktopProps = Actions & {
@@ -79,6 +83,8 @@ export function DesktopPlayer({
   onFullscreen,
   onFastForward,
   fastForward,
+  onRewind,
+  canRewind,
 }: DesktopProps) {
   return (
     <div className="pop-in flex flex-col items-center gap-5">
@@ -100,6 +106,14 @@ export function DesktopPlayer({
           icon={<Upload className="h-4 w-4" />}
           label={t.saveState}
         />
+        {onRewind && (
+          <ToolButton
+            onClick={onRewind}
+            disabled={loading || !canRewind}
+            icon={<RotateCcw className="h-4 w-4" />}
+            label={t.rewind}
+          />
+        )}
         <ToolButton
           onClick={onFastForward}
           disabled={loading}

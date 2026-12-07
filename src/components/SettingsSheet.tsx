@@ -47,6 +47,8 @@ export type Settings = {
   screenScale: number;
   /** Save / Load / Fast-forward bar on the handheld. */
   quickButtons: boolean;
+  /** In-memory rewind snapshots and the "back 15 s" button. */
+  rewind: boolean;
 };
 
 type Props = {
@@ -246,6 +248,18 @@ export function SettingsSheet({
                 onChange={(e) =>
                   setSettings({ ...settings, quickButtons: e.target.checked })
                 }
+                className="h-5 w-5 shrink-0 accent-indigo-500"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-4 rounded-xl bg-white/5 px-4 py-3 text-sm">
+              <span>
+                {t.rewindSetting}
+                <span className="block text-xs text-zinc-500">{t.rewindHint}</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.rewind}
+                onChange={(e) => setSettings({ ...settings, rewind: e.target.checked })}
                 className="h-5 w-5 shrink-0 accent-indigo-500"
               />
             </label>

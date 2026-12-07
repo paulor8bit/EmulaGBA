@@ -27,7 +27,18 @@ const RETROARCH_CONFIG = {
   // Fast-forward speed cap (3x) and no on-screen ">>" message.
   fastforward_ratio: 3,
   notification_show_fast_forward: false,
+  // Rewind snapshots are taken every few seconds: keep them quiet and light.
+  notification_show_save_state: false,
+  notification_show_load_state: false,
+  savestate_thumbnail_enable: false,
 };
+
+/** Rewind: a snapshot every 5 s, kept in memory for the last 40 s. */
+const SNAPSHOT_EVERY_MS = 5000;
+const SNAPSHOT_KEEP = 8;
+export const REWIND_SECONDS = 15;
+
+type Snapshot = { at: number; state: Blob };
 
 const withTimeout = <T,>(promise: Promise<T>, ms: number) =>
   Promise.race([
@@ -45,10 +56,19 @@ const nextFrame = () =>
  * imperatively so it can be moved between layouts (desktop / handheld)
  * without restarting the game.
  */
-export function useEmulator(bindings: KeyBindings) {
+export function useEmulator(bindings: KeyBindings, rewindEnabled = true) {
   const [status, setStatus] = useState<EmulatorStatus>("idle");
   const [fastForward, setFastForward] = useState(false);
   const fastForwardRef = useRef(false);
+  const snapshotsRef = useRef<Snapshot[]>([]);
+  const [canRewind, setCanRewind] = useState(false);
+  /** Save / load state calls share one file inside the emulator: run them one at a time. */
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const serial = useCallback(<T,>(fn: () => Promise<T>): Promise<T> => {
+    const run = queueRef.current.then(fn, fn);
+    queueRef.current = run.catch(() => {});
+    return run;
+  }, []);
   const nostalgistRef = useRef<Nostalgist | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hostRef = useRef<HTMLElement | null>(null);
@@ -160,6 +180,8 @@ export function useEmulator(bindings: KeyBindings) {
     pausedRef.current = false;
     fastForwardRef.current = false;
     setFastForward(false);
+    snapshotsRef.current = [];
+    setCanRewind(false);
   }, []);
 
   useEffect(() => teardown, [teardown]);
@@ -248,18 +270,93 @@ export function useEmulator(bindings: KeyBindings) {
     setFastForward(fastForwardRef.current);
   }, []);
 
-  const saveState = useCallback(async () => {
-    const n = nostalgistRef.current;
-    if (!n) throw new Error("not running");
-    const { state } = await n.saveState();
-    return state;
-  }, []);
+  const saveState = useCallback(
+    () =>
+      serial(async () => {
+        const n = nostalgistRef.current;
+        if (!n) throw new Error("not running");
+        const { state } = await n.saveState();
+        return state;
+      }),
+    [serial],
+  );
 
-  const loadState = useCallback(async (state: Blob) => {
-    const n = nostalgistRef.current;
-    if (!n) throw new Error("not running");
-    await n.loadState(state);
-  }, []);
+  const loadState = useCallback(
+    (state: Blob) =>
+      serial(async () => {
+        const n = nostalgistRef.current;
+        if (!n) throw new Error("not running");
+        await n.loadState(state);
+        // Older snapshots belong to another timeline now.
+        snapshotsRef.current = [];
+        setCanRewind(false);
+      }),
+    [serial],
+  );
+
+  /* Rewind snapshots, kept only in memory on this device. */
+  useEffect(() => {
+    if (!rewindEnabled || status !== "running") return;
+    let busy = false;
+    const id = window.setInterval(async () => {
+      const n = nostalgistRef.current;
+      if (busy || !n || pausedRef.current || document.hidden) return;
+      busy = true;
+      try {
+        const state = await serial(async () => {
+          if (nostalgistRef.current !== n || pausedRef.current) return null;
+          return (await n.saveState()).state;
+        });
+        if (state && state.size > 0 && nostalgistRef.current === n) {
+          const list = snapshotsRef.current;
+          list.push({ at: Date.now(), state });
+          if (list.length > SNAPSHOT_KEEP) list.splice(0, list.length - SNAPSHOT_KEEP);
+          setCanRewind(true);
+        }
+      } catch {
+        /* skip this snapshot */
+      } finally {
+        busy = false;
+      }
+    }, SNAPSHOT_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [rewindEnabled, status, serial]);
+
+  useEffect(() => {
+    if (!rewindEnabled) {
+      snapshotsRef.current = [];
+      setCanRewind(false);
+    }
+  }, [rewindEnabled]);
+
+  /**
+   * Goes back about REWIND_SECONDS. Returns how many seconds it went back,
+   * or null when there is nothing to go back to yet.
+   */
+  const rewind = useCallback(
+    () =>
+      serial(async () => {
+        const n = nostalgistRef.current;
+        const list = snapshotsRef.current;
+        if (!n || list.length === 0) return null;
+        const target = Date.now() - REWIND_SECONDS * 1000;
+        // Newest snapshot taken at least ~15 s ago, else the oldest one.
+        let index = 0;
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (list[i].at <= target + 2000) {
+            index = i;
+            break;
+          }
+        }
+        const snap = list[index];
+        await n.loadState(snap.state);
+        // Pressing again keeps going further back.
+        list.splice(index);
+        setCanRewind(list.length > 0);
+        return Math.max(1, Math.round((Date.now() - snap.at) / 1000));
+      }),
+    [serial],
+  );
 
   /** In-game (battery) save. Resolves null for games without SRAM. */
   const saveSRAM = useCallback(async () => {
@@ -286,6 +383,8 @@ export function useEmulator(bindings: KeyBindings) {
     saveSRAM,
     fastForward,
     toggleFastForward,
+    rewind,
+    canRewind,
     keyCaptureRef,
   };
 }

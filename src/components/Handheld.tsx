@@ -1,4 +1,4 @@
-import { FastForward, FolderDown, Menu, Save } from "lucide-react";
+import { FastForward, FolderDown, Menu, RotateCcw, Save } from "lucide-react";
 import React, { useCallback, useRef, useState } from "react";
 import type { PadButton } from "../lib/keys";
 import { buttonLabel, type SystemDef } from "../lib/systems";
@@ -316,11 +316,14 @@ type Props = {
   system: SystemDef;
   quickButtons: boolean;
   busy: boolean;
-  labels: { save: string; load: string; fastForward: string };
+  labels: { save: string; load: string; fastForward: string; rewind: string };
   fastForward: boolean;
   onQuickSave: () => void;
   onQuickLoad: () => void;
   onFastForward: () => void;
+  /** Undefined when rewind is turned off. */
+  onRewind?: () => void;
+  canRewind: boolean;
 };
 
 export function Handheld({
@@ -342,6 +345,8 @@ export function Handheld({
   onQuickSave,
   onQuickLoad,
   onFastForward,
+  onRewind,
+  canRewind,
 }: Props) {
   const haptic = useHaptics(vibration);
   return (
@@ -358,8 +363,24 @@ export function Handheld({
         <div className="bezel">
           <div className="flex items-center gap-2 mb-1.5 text-[9px] font-semibold tracking-[0.18em] text-[var(--bezel-text)]">
             <span className={`led ${running ? "on" : ""}`} />
-            <span>POWER</span>
+            <span className="power-label">POWER</span>
             <span className="flex-1 h-px bg-[var(--bezel-text)]/30" />
+            {onRewind && (
+              <button
+                type="button"
+                className="bezel-btn"
+                disabled={loading || !canRewind}
+                aria-label={labels.rewind}
+                title={labels.rewind}
+                onClick={() => {
+                  haptic();
+                  onRewind();
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>15s</span>
+              </button>
+            )}
             {quickButtons && (
               <>
                 <button

@@ -107,6 +107,14 @@ const pt = {
     "Os saves (.srm do jogo e .state do botão Salvar) ficam ao lado de cada ROM, então o mesmo save abre no PC e no celular.",
   helpPs1:
     "PlayStation não entra pelo Dropbox (os jogos são grandes demais): use o botão de pasta para abrir do aparelho. Os saves vão para saves/PS1 no Dropbox.",
+  favorites: "Favoritos",
+  favorite: "Favoritar",
+  rewind: "Voltar 15s",
+  rewindSetting: "Voltar no tempo",
+  rewindHint:
+    "Guarda um ponto a cada 5 segundos, só na memória deste aparelho (não vai para o Dropbox). O botão volta 15 segundos; toque de novo para voltar mais.",
+  rewindNotYet: "Ainda não há ponto para voltar. Jogue alguns segundos.",
+  rewound: "Voltou {s} segundos.",
   quickButtons: "Botões rápidos",
   quickButtonsHint: "Salvar, Carregar e Acelerar ao lado do Menu, em cima da tela.",
   fastForward: "Acelerar",
@@ -224,6 +232,14 @@ const en: Strings = {
     "Saves (.srm in-game and .state from the Save button) are stored next to each ROM, so the same save opens on PC and phone.",
   helpPs1:
     "PlayStation isn't loaded from Dropbox (games are too big): use the folder button to open it from your device. Saves go to saves/PS1 on Dropbox.",
+  favorites: "Favorites",
+  favorite: "Favorite",
+  rewind: "Back 15s",
+  rewindSetting: "Rewind",
+  rewindHint:
+    "Keeps a point every 5 seconds, only in this device's memory (not on Dropbox). The button goes back 15 seconds; tap again to go further.",
+  rewindNotYet: "Nothing to go back to yet. Play for a few seconds.",
+  rewound: "Went back {s} seconds.",
   quickButtons: "Quick buttons",
   quickButtonsHint: "Save, Load and Fast-forward next to Menu, above the screen.",
   fastForward: "Fast-forward",

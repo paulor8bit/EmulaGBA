@@ -678,3 +678,8 @@ body {
   .face-abc { width: min(19vw, 160px); height: min(12vw, 100px); }
 }
 
+
+@media (max-width: 380px) {
+  .bezel .power-label { display: none; }
+  .bezel-btn { padding: 0 6px; min-width: 28px; }
+}
