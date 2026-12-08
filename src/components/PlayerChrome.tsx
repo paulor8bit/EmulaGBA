@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   Download,
+  Expand,
+  Shrink,
   FastForward,
   RotateCcw,
   Maximize2,
@@ -30,6 +32,9 @@ type Actions = {
 
 type DesktopProps = Actions & {
   t: Strings;
+  /** Game fills the browser window (without going fullscreen). */
+  fill: boolean;
+  onToggleFill: () => void;
   screenScale: number;
   system: SystemDef;
   title: string;
@@ -85,10 +90,22 @@ export function DesktopPlayer({
   fastForward,
   onRewind,
   canRewind,
+  fill,
+  onToggleFill,
 }: DesktopProps) {
+  // Toolbar ~52px + gaps; normal mode also leaves room for the header and key hints.
+  const frameWidth = fill
+    ? `calc(${screenScale} * min(100vw - 16px, (100dvh - 72px) * ${system.aspect}))`
+    : `calc(${screenScale} * min(100%, (100dvh - 200px) * ${system.aspect}))`;
   return (
-    <div className="pop-in flex flex-col items-center gap-5">
-      <div className="glass flex w-full max-w-5xl items-center gap-2 rounded-2xl p-1.5">
+    <div
+      className={
+        fill
+          ? "fixed inset-0 z-40 flex flex-col items-center gap-2 bg-black p-2"
+          : "pop-in flex flex-col items-center gap-4"
+      }
+    >
+      <div className="glass flex w-full items-center gap-2 rounded-2xl p-1.5">
         <ToolButton onClick={onQuit} icon={<ArrowLeft className="h-4 w-4" />} label={t.stop} />
         <div className="min-w-0 flex-1 px-2 text-center">
           <p className="truncate font-display font-semibold text-white">{title}</p>
@@ -121,19 +138,24 @@ export function DesktopPlayer({
           icon={<FastForward className="h-4 w-4" />}
           label={fastForward ? t.fastForwardOn : t.fastForward}
         />
+        <ToolButton
+          onClick={onToggleFill}
+          accent={fill}
+          icon={fill ? <Shrink className="h-4 w-4" /> : <Expand className="h-4 w-4" />}
+          label={fill ? t.normalSize : t.fillScreen}
+        />
         <ToolButton onClick={onFullscreen} icon={<Maximize2 className="h-4 w-4" />} label={t.fullscreen} />
         <ToolButton onClick={onSettings} icon={<Settings className="h-4 w-4" />} label={t.settings} />
       </div>
 
-      <div className="relative w-full max-w-5xl">
-        <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-indigo-500/25 via-fuchsia-500/10 to-transparent blur-3xl" />
+      <div className={`relative w-full ${fill ? "flex min-h-0 flex-1 items-center" : ""}`}>
+        {!fill && (
+          <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-indigo-500/25 via-fuchsia-500/10 to-transparent blur-3xl" />
+        )}
         <div
           id="game-frame"
           className="relative mx-auto overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl ring-1 ring-black"
-          style={{
-            aspectRatio: String(system.aspect),
-            width: `calc(${screenScale} * min(100%, calc((100dvh - 230px) * ${system.aspect})))`,
-          }}
+          style={{ aspectRatio: String(system.aspect), width: frameWidth }}
         >
           <div ref={attachScreen} className="absolute inset-0" />
           {loading && (
@@ -145,7 +167,11 @@ export function DesktopPlayer({
         </div>
       </div>
 
-      <div className="flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">
+      <div
+        className={`flex max-w-5xl flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500 ${
+          fill ? "hidden" : ""
+        }`}
+      >
         <span className="rounded-md px-1.5 py-0.5 text-[10px] font-bold text-white" style={{ background: system.color }}>
           {system.short}
         </span>

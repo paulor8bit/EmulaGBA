@@ -105,8 +105,18 @@ const pt = {
   helpAppFolder: "(pasta do app)",
   helpSaves:
     "Os saves (.srm do jogo e .state do botão Salvar) ficam ao lado de cada ROM, então o mesmo save abre no PC e no celular.",
+  helpCovers:
+    "Capa: toque no ícone de imagem do jogo para escolher uma foto, ou coloque no Dropbox uma imagem com o mesmo nome da ROM (ex.: Pokemon Sapphire.jpg).",
   helpPs1:
     "PlayStation não entra pelo Dropbox (os jogos são grandes demais): use o botão de pasta para abrir do aparelho. Os saves vão para saves/PS1 no Dropbox.",
+  cover: "Capa",
+  chooseCover: "Escolher imagem de capa",
+  removeCover: "Voltar à capa automática",
+  coverSaved: "Capa salva no Dropbox.",
+  coverRemoved: "Capa personalizada removida.",
+  coverFailed: "Não foi possível salvar a capa.",
+  fillScreen: "Preencher",
+  normalSize: "Tamanho normal",
   binQuestion: "Este .bin é de qual console?",
   likely: "provável",
   cancel: "Cancelar",
@@ -233,8 +243,18 @@ const en: Strings = {
   helpAppFolder: "(app folder)",
   helpSaves:
     "Saves (.srm in-game and .state from the Save button) are stored next to each ROM, so the same save opens on PC and phone.",
+  helpCovers:
+    "Cover: tap the game's picture icon to choose a photo, or put an image with the same name as the ROM on Dropbox (e.g. Pokemon Sapphire.jpg).",
   helpPs1:
     "PlayStation isn't loaded from Dropbox (games are too big): use the folder button to open it from your device. Saves go to saves/PS1 on Dropbox.",
+  cover: "Cover",
+  chooseCover: "Choose cover picture",
+  removeCover: "Back to automatic cover",
+  coverSaved: "Cover saved to Dropbox.",
+  coverRemoved: "Custom cover removed.",
+  coverFailed: "Could not save the cover.",
+  fillScreen: "Fill window",
+  normalSize: "Normal size",
   binQuestion: "Which console is this .bin for?",
   likely: "likely",
   cancel: "Cancel",

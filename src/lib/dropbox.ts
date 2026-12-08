@@ -17,6 +17,7 @@ export type DropboxEntry = {
   id: string;
   size?: number;
   server_modified?: string;
+  content_hash?: string;
 };
 
 type StoredAuth = {
@@ -289,6 +290,20 @@ export const tryDownload = async (path: string): Promise<Blob | null> => {
     return await download(path);
   } catch (err) {
     if (err instanceof DropboxError && err.kind === "not_found") return null;
+    throw err;
+  }
+};
+
+/** Deletes a file; a file that is already gone is not an error. */
+export const remove = async (path: string) => {
+  try {
+    await call("https://api.dropboxapi.com/2/files/delete_v2", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path }),
+    });
+  } catch (err) {
+    if (err instanceof DropboxError && err.kind === "not_found") return;
     throw err;
   }
 };

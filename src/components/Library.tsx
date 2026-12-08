@@ -9,11 +9,14 @@ import {
   Play,
   RefreshCw,
   Save,
+  ImagePlus,
+  ImageOff,
   Search,
   Star,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { coverFor } from "../lib/covers";
+import { coverFor, customCoverUrl, isCoverImage } from "../lib/covers";
+import { tryDownload } from "../lib/dropbox";
 import type { Strings } from "../i18n";
 import type { DropboxEntry } from "../lib/dropbox";
 import {
@@ -40,23 +43,38 @@ const hash = (s: string) => {
 };
 
 /** Box art from libretro-thumbnails, or null while loading / not found. */
-const useBoxArt = (system: SystemDef | null, name: string) => {
+const useBoxArt = (system: SystemDef | null, name: string, custom?: DropboxEntry) => {
   const [url, setUrl] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const customKey = custom ? `${custom.path_lower}:${custom.content_hash ?? ""}` : "";
   useEffect(() => {
     let alive = true;
     setUrl(null);
     setLoaded(false);
-    if (system) coverFor(system.id, name).then((u) => alive && setUrl(u));
+    (async () => {
+      // A cover the player chose wins over the automatic one.
+      const own = custom ? await customCoverUrl(custom, tryDownload) : null;
+      const u = own ?? (system ? await coverFor(system.id, name) : null);
+      if (alive) setUrl(u);
+    })();
     return () => {
       alive = false;
     };
-  }, [system, name]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [system, name, customKey]);
   return { url, loaded, onLoad: () => setLoaded(true), onError: () => setUrl(null) };
 };
 
-const Cover = ({ name, system }: { name: string; system: SystemDef | null }) => {
-  const art = useBoxArt(system, name);
+const Cover = ({
+  name,
+  system,
+  custom,
+}: {
+  name: string;
+  system: SystemDef | null;
+  custom?: DropboxEntry;
+}) => {
+  const art = useBoxArt(system, name, custom);
   const title = cleanTitle(name);
   const h = hash(title);
   const hue = h % 360;
@@ -164,6 +182,7 @@ const DropboxHelp = ({ t, open }: { t: Strings; open: boolean }) => (
         </div>
       </div>
       <p className="text-zinc-400">{t.helpSaves}</p>
+      <p className="text-zinc-400">{t.helpCovers}</p>
       <p className="text-zinc-400">{t.helpPs1}</p>
     </div>
   </details>
@@ -178,6 +197,8 @@ type Props = {
   recent: Record<string, number>;
   favorites: Set<string>;
   onToggleFavorite: (path: string) => void;
+  onSetCover: (rom: DropboxEntry, image: File) => void;
+  onRemoveCover: (cover: DropboxEntry) => void;
   onConnect: () => void;
   onDisconnect: () => void;
   onRefresh: () => void;
@@ -194,6 +215,8 @@ export function Library({
   recent,
   favorites,
   onToggleFavorite,
+  onSetCover,
+  onRemoveCover,
   onConnect,
   onDisconnect,
   onRefresh,
@@ -203,6 +226,28 @@ export function Library({
   const [query, setQuery] = useState("");
   const [systemFilter, setSystemFilter] = useState<SystemId | "all" | "fav">("all");
   const fileInput = useRef<HTMLInputElement>(null);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const [coverMenu, setCoverMenu] = useState<string | null>(null);
+  const coverTarget = useRef<DropboxEntry | null>(null);
+
+  useEffect(() => {
+    if (!coverMenu) return;
+    const close = () => setCoverMenu(null);
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [coverMenu]);
+
+  /** Pictures named like a ROM ("Game.jpg" next to "Game.gba") are its cover. */
+  const customCovers = useMemo(() => {
+    const map = new Map<string, DropboxEntry>();
+    for (const f of files) {
+      if (!isCoverImage(f.name)) continue;
+      const base = stripExtension(f.path_lower);
+      const prev = map.get(base);
+      if (!prev || (f.server_modified ?? "") > (prev.server_modified ?? "")) map.set(base, f);
+    }
+    return map;
+  }, [files]);
 
   const { roms, withSave } = useMemo(() => {
     const states = new Set(
@@ -344,6 +389,17 @@ export function Library({
             <LogOut className="h-5 w-5" />
           </button>
           <div className="hidden">{localButton}</div>
+          <input
+            ref={coverInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const image = e.target.files?.[0];
+              if (image && coverTarget.current) onSetCover(coverTarget.current, image);
+              e.target.value = "";
+            }}
+          />
         </div>
       </div>
 
@@ -404,7 +460,11 @@ export function Library({
               className="glass group relative cursor-pointer rounded-2xl p-2 text-left transition duration-200 hover:-translate-y-1 hover:border-white/20 hover:shadow-2xl hover:shadow-indigo-500/10"
             >
               <div className="relative">
-                <Cover name={file.name} system={systemForFile(file.name)} />
+                <Cover
+                  name={file.name}
+                  system={systemForFile(file.name)}
+                  custom={customCovers.get(stripExtension(file.path_lower))}
+                />
                 <div className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/40 opacity-0 transition group-hover:opacity-100">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-zinc-900 shadow-xl">
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
@@ -435,12 +495,59 @@ export function Library({
                   )}
                 </div>
               </div>
-              <div className="pb-1 pl-1.5 pr-9 pt-2.5">
+              <div className="pb-1 pl-1.5 pr-16 pt-2.5">
                 <p className="truncate text-sm font-semibold text-white">
                   {cleanTitle(file.name)}
                 </p>
                 <p className="truncate text-xs text-zinc-500">{file.name}</p>
               </div>
+              <button
+                type="button"
+                aria-label={t.cover}
+                title={t.cover}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCoverMenu(coverMenu === file.id ? null : file.id);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="absolute bottom-3 right-9 rounded-full p-1.5 text-zinc-500 transition hover:bg-white/10 hover:text-white"
+              >
+                <ImagePlus className="h-4 w-4" />
+              </button>
+              {coverMenu === file.id && (
+                <div
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
+                  className="pop-in absolute bottom-12 right-2 z-20 w-52 overflow-hidden rounded-xl border border-white/10 bg-zinc-900/95 p-1 text-sm shadow-2xl backdrop-blur"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      coverTarget.current = file;
+                      setCoverMenu(null);
+                      coverInput.current?.click();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-zinc-200 hover:bg-white/10"
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    {t.chooseCover}
+                  </button>
+                  {customCovers.has(stripExtension(file.path_lower)) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCoverMenu(null);
+                        onRemoveCover(customCovers.get(stripExtension(file.path_lower))!);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-zinc-200 hover:bg-white/10"
+                    >
+                      <ImageOff className="h-4 w-4" />
+                      {t.removeCover}
+                    </button>
+                  )}
+                </div>
+              )}
               <button
                 type="button"
                 aria-label={t.favorite}

@@ -13,6 +13,7 @@ import { detectLang, type Lang, translations } from "./i18n";
 import * as dropbox from "./lib/dropbox";
 import { type KeyBindings, loadBindings, loadKeyboardLayout, saveBindings } from "./lib/keys";
 import { localGet, localSet } from "./lib/localStore";
+import { isCoverImage, prepareCoverImage, seedCustomCover } from "./lib/covers";
 import {
   type SystemDef,
   type SystemId,
@@ -47,6 +48,7 @@ const loadSettings = (): Settings => {
     screenScale: 1,
     quickButtons: true,
     rewind: true,
+    desktopFill: false,
   };
   try {
     const raw = localStorage.getItem("gba_settings");
@@ -358,6 +360,41 @@ export default function App() {
     }
   };
 
+  /* Custom covers: "<ROM name>.jpg" next to the ROM on Dropbox. */
+  const handleSetCover = async (rom: dropbox.DropboxEntry, image: File) => {
+    try {
+      const blob = await prepareCoverImage(image);
+      const base = stripExtension(rom.path_display);
+      const meta = await dropbox.upload(`${base}.jpg`, blob);
+      if (meta?.path_lower) seedCustomCover(meta, blob);
+      // Another picture with the same name but another type would compete with it.
+      await Promise.all(
+        files
+          .filter(
+            (f) =>
+              isCoverImage(f.name) &&
+              stripExtension(f.path_lower) === stripExtension(rom.path_lower) &&
+              f.path_lower !== `${base}.jpg`.toLowerCase(),
+          )
+          .map((f) => dropbox.remove(f.path_lower)),
+      );
+      show(t.coverSaved, "success");
+      await refreshFiles();
+    } catch (err) {
+      reportError(err, t.coverFailed);
+    }
+  };
+
+  const handleRemoveCover = async (cover: dropbox.DropboxEntry) => {
+    try {
+      await dropbox.remove(cover.path_lower);
+      show(t.coverRemoved, "success");
+      await refreshFiles();
+    } catch (err) {
+      reportError(err, t.coverFailed);
+    }
+  };
+
   const handleRewind = async () => {
     try {
       const seconds = await emu.rewind();
@@ -416,6 +453,17 @@ export default function App() {
     if (menuOpen) closeMenu();
   };
 
+  /* Esc leaves the fill-window mode (unless Esc is bound to a game button). */
+  useEffect(() => {
+    if (!session || mobile || !settings.desktopFill || menuOpen || settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.fullscreenElement)
+        setSettings({ ...settings, desktopFill: false });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const loadingGame = Boolean(session) && (emu.status === "idle" || emu.status === "loading");
   const title = useMemo(() => (session ? cleanTitle(session.romName) : ""), [session]);
   const system = session ? sessionSystem(session) : null;
@@ -463,6 +511,10 @@ export default function App() {
           <main className="flex-1">
             {session ? (
               <DesktopPlayer
+                fill={settings.desktopFill}
+                onToggleFill={() =>
+                  setSettings({ ...settings, desktopFill: !settings.desktopFill })
+                }
                 system={system!}
                 t={t}
                 title={title}
@@ -483,6 +535,8 @@ export default function App() {
                 recent={recent}
                 favorites={favorites}
                 onToggleFavorite={toggleFavorite}
+                onSetCover={handleSetCover}
+                onRemoveCover={handleRemoveCover}
                 onConnect={handleConnect}
                 onDisconnect={handleDisconnect}
                 onRefresh={refreshFiles}

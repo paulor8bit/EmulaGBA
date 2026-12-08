@@ -49,6 +49,8 @@ export type Settings = {
   quickButtons: boolean;
   /** In-memory rewind snapshots and the "back 15 s" button. */
   rewind: boolean;
+  /** PC: the game fills the browser window. */
+  desktopFill: boolean;
 };
 
 type Props = {

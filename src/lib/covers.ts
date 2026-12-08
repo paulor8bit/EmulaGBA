@@ -182,3 +182,61 @@ export const coverFor = (system: SystemId, romName: string): Promise<string | nu
   }
   return p;
 };
+
+/* ------------------------------------------------------------------ */
+/* Covers chosen by the player: an image next to the ROM on Dropbox,  */
+/* with the same name (e.g. "Pokemon Sapphire.jpg").                  */
+/* ------------------------------------------------------------------ */
+
+export const COVER_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+
+export const isCoverImage = (name: string) =>
+  COVER_EXTENSIONS.includes(name.split(".").pop()?.toLowerCase() ?? "");
+
+type CoverFile = { path_lower: string; content_hash?: string; server_modified?: string };
+
+const customUrls = new Map<string, Promise<string | null>>();
+const customKey = (f: CoverFile) =>
+  `ccover:${f.path_lower}:${f.content_hash ?? f.server_modified ?? ""}`;
+
+/** Object URL for a cover image stored on Dropbox, cached in this browser. */
+export const customCoverUrl = (
+  file: CoverFile,
+  download: (path: string) => Promise<Blob | null>,
+): Promise<string | null> => {
+  const key = customKey(file);
+  let p = customUrls.get(key);
+  if (!p) {
+    p = (async () => {
+      let blob = await localGet(key).catch(() => null);
+      if (!blob) {
+        blob = await download(file.path_lower);
+        if (blob) localSet(key, blob).catch(() => {});
+      }
+      return blob ? URL.createObjectURL(blob) : null;
+    })().catch(() => null);
+    customUrls.set(key, p);
+  }
+  return p;
+};
+
+/** Shows a just-uploaded cover right away, without downloading it again. */
+export const seedCustomCover = (file: CoverFile, blob: Blob) => {
+  const key = customKey(file);
+  customUrls.set(key, Promise.resolve(URL.createObjectURL(blob)));
+  localSet(key, blob).catch(() => {});
+};
+
+/** Shrinks a picked picture to at most 600 px and encodes it as JPEG. */
+export const prepareCoverImage = async (file: File): Promise<Blob> => {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", 0.85),
+  );
+};
